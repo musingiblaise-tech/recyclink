@@ -16,6 +16,7 @@ const NAV = [
   ['/admin/verifications', 'Verifications', Shield],
   ['/admin/reports', 'Reports', AlertTriangle],
   ['/admin/categories', 'Categories', ListTree],
+  ['/admin/transform', 'AI Transform', BookOpen],
   ['/admin/settings', 'Settings', Settings],
   ['/admin/audit', 'Audit log', FileText],
 ] as const;

@@ -280,4 +280,51 @@ router.delete('/demo-data', (req, res) => {
   res.json({ ok: true, removed: demoUsers.length });
 });
 
+
+/* ------------------------------------------------------------ AI transform */
+
+router.get('/transform/scans', (_req, res) => {
+  const scans = all(
+    `SELECT s.public_id, s.material_slug, s.material_name, s.subtype, s.confidence, s.condition,
+            s.method, s.model, s.created_at, u.name AS user_name
+     FROM transform_scans s LEFT JOIN users u ON u.id = s.user_id
+     ORDER BY s.created_at DESC LIMIT 40`
+  );
+  res.json({
+    scans,
+    summary: {
+      total: get('SELECT COUNT(*) n FROM transform_scans').n,
+      unmatched: get("SELECT COUNT(*) n FROM transform_scans WHERE material_slug IS NULL").n,
+      plans: get('SELECT COUNT(*) n FROM transform_plans').n,
+      completed: get("SELECT COUNT(*) n FROM transform_plans WHERE status='completed'").n,
+    },
+  });
+});
+
+router.get('/transform/pathways', (_req, res) => {
+  const rows = all(
+    `SELECT w.*, (SELECT COUNT(*) FROM transform_plans p WHERE p.pathway_id = w.id) AS plan_count
+     FROM transform_pathways w ORDER BY w.material_slug, w.title`
+  );
+  res.json({
+    pathways: rows.map((w) => ({
+      id: w.id, slug: w.slug, title: w.title, materialName: w.material_name, product: w.product,
+      difficulty: w.difficulty, safety: w.safety, status: w.status, reviewedBy: w.reviewed_by,
+      reviewedAt: w.reviewed_at, planCount: w.plan_count,
+    })),
+    sources: all('SELECT kind, COUNT(*) n FROM transform_sources GROUP BY kind'),
+  });
+});
+
+router.patch('/transform/pathways/:id', (req, res) => {
+  const row = get('SELECT * FROM transform_pathways WHERE id = ?', int(req.params.id));
+  if (!row) return res.status(404).json({ error: 'Pathway not found.' });
+  const status = ['published', 'draft', 'flagged'].includes(req.body.status) ? req.body.status : null;
+  if (!status) return res.status(400).json({ error: 'Choose published, draft or flagged.' });
+  const reviewer = req.user.name;
+  run('UPDATE transform_pathways SET status = ?, reviewed_by = ?, reviewed_at = ? WHERE id = ?', status, reviewer, nowIso(), row.id);
+  audit(req.user.id, 'transform.pathway_review', 'transform_pathway', String(row.id), { status }, req.ip);
+  res.json({ id: row.id, status, reviewedBy: reviewer, reviewedAt: nowIso() });
+});
+
 export default router;

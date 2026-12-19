@@ -57,6 +57,30 @@ the frontend origin on the API.
 A single-process deployment needs two things: a persistent volume for `server/data/sukura.db` and
 `server/uploads/`, and a nightly copy of the database (`sqlite3 sukura.db ".backup backup.db"`).
 
+## AI Transform and the Transform Academy
+
+`/transform` is the waste-to-value bench. A photograph goes to the vision model, which returns the
+likely material, its condition, a confidence figure, the evidence it used and the check a human still
+has to make. The result is matched against a curated catalogue in `server/lib/transform-catalog.js`
+and ranked by safety class, then effort. Visitors can skip the camera and pick the material directly.
+
+`/transform/academy` lists all fourteen pathways with filters, and holds the projects a signed-in user
+has started. `/transform/project/<slug>` is the guide: material and tools, numbered steps, quality
+checks, common mistakes, safety notes, buyers, and the sources behind each claim. Signed-in users tick
+steps (progress is stored per account), ask the tutor — which answers from that project's notes and
+sources through the same model chain as the assistant — and record the finished product, which then
+links into a marketplace listing.
+
+Two rules hold the catalogue honest:
+
+- **Sources are attached, not implied.** Institutional claims link to the body that made them (EPA,
+  UNEP, European Commission, Ellen MacArthur Foundation). Craft steps carry an editorial label saying
+  no external body reviewed them. The administration console can withdraw a pathway without deleting
+  it, and the audit log records who did.
+- **Hazardous work is a referral, not a tutorial.** Glass cutting, electronic waste and anything
+  needing heat, chemicals or machinery are marked professional-only and explain what a workshop does
+  and how to find one, instead of teaching it.
+
 ## What is not wired up
 
 - **Payments.** Orders and transactions are recorded; money settles between the parties. Adding a
@@ -68,6 +92,10 @@ A single-process deployment needs two things: a persistent volume for `server/da
 - **AI material identification.** Uses a vision model when `AI_VISION_*` is set and says so in the
   result. Without it, the tool falls back to colour and texture analysis on the device and labels the
   answer as such. Neither is a laboratory grade.
+- **Transform catalogue growth.** The fourteen pathways are written and sourced by hand. Nothing
+  generates a new pathway at runtime: a model writing instructions nobody reviewed is exactly the
+  failure mode the catalogue exists to avoid. New pathways are added in the catalogue file and go
+  through the admin review flag.
 
 ## Security notes
 

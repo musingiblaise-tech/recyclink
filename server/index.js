@@ -18,6 +18,7 @@ import logisticsRoutes from './routes/logistics.js';
 import impactRoutes from './routes/impact.js';
 import intelligenceRoutes from './routes/intelligence.js';
 import aiRoutes from './routes/ai.js';
+import transformRoutes from './routes/transform.js';
 import adminRoutes from './routes/admin.js';
 import publicRoutes from './routes/public.js';
 
@@ -67,6 +68,7 @@ app.use('/api', logisticsRoutes);
 app.use('/api/impact', impactRoutes);
 app.use('/api/intelligence', intelligenceRoutes);
 app.use('/api/ai', aiRoutes);
+app.use('/api', transformRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api', publicRoutes);
 

@@ -8,6 +8,7 @@
 import { db, run, get, all, nowIso } from './lib/db.js';
 import { hashPassword } from './lib/auth.js';
 import { computeImpact, METHODOLOGY_VERSION } from './lib/impact.js';
+import { PATHWAYS, pathwaySources } from './lib/transform-catalog.js';
 
 const PASSWORD = 'Sukura2026!';
 const now = () => nowIso();
@@ -626,6 +627,78 @@ run("UPDATE businesses SET verification_status = 'pending' WHERE id = ?", biz.te
 ].forEach(([actor, action, entity, entityId, meta], i) => {
   insert('audit_logs', { actor_id: actor, action, entity, entity_id: entityId, meta, ip: '127.0.0.1', created_at: daysAgo(i + 1) });
 });
+
+
+/* ------------------------------------------------------- transform academy */
+const pathwayIds = {};
+PATHWAYS.forEach((p) => {
+  const id = insert('transform_pathways', {
+    slug: p.slug,
+    title: p.title,
+    material_slug: p.materialSlug,
+    material_name: p.materialName,
+    product: p.product,
+    summary: p.summary,
+    difficulty: p.difficulty,
+    safety: p.safety,
+    minutes: p.minutes,
+    skills: p.skills,
+    tools: p.tools,
+    materials: p.materials,
+    steps: p.steps,
+    quality_checks: p.qualityChecks,
+    mistakes: p.mistakes,
+    buyers: p.buyers,
+    safety_notes: p.safetyNotes,
+    status: 'published',
+    reviewed_by: p.safety === 'professional-only' ? 'SUKURA editorial' : null,
+    reviewed_at: p.safety === 'professional-only' ? daysAgo(20) : null,
+    created_at: daysAgo(30),
+  });
+  pathwayIds[p.slug] = id;
+  pathwaySources(p).forEach((src) => {
+    insert('transform_sources', {
+      pathway_id: id,
+      label: src.label,
+      url: src.url || null,
+      publisher: src.publisher,
+      kind: src.kind,
+      claim: src.claim,
+    });
+  });
+});
+
+const planOrganiser = insert('transform_plans', {
+  public_id: 'plan_organiser_demo',
+  user_id: users.collector,
+  pathway_id: pathwayIds['cardboard-desk-organiser'],
+  level: 'beginner',
+  status: 'active',
+  completed_steps: [0, 1],
+  started_at: daysAgo(6),
+  updated_at: daysAgo(2),
+});
+
+insert('transform_plans', {
+  public_id: 'plan_tote_demo',
+  user_id: users.collector,
+  pathway_id: pathwayIds['textile-tote-bag'],
+  level: 'intermediate',
+  status: 'completed',
+  completed_steps: [0, 1, 2, 3, 4, 5],
+  product_json: {
+    name: 'Offcut tote bag',
+    description: 'Lined tote sewn from curtain offcuts, 40 × 45 cm, box-and-cross strap joins.',
+    cost: 2500,
+    price: 12000,
+    currency: 'RWF',
+    condition: 'New',
+  },
+  started_at: daysAgo(40),
+  updated_at: daysAgo(30),
+});
+
+console.log(`Seeded ${PATHWAYS.length} transformation pathways.`);
 
 console.log(`Seeded ${all('SELECT id FROM users').length} users, ${all('SELECT id FROM listings').length} listings, ${all('SELECT id FROM reels').length} reels.`);
 console.log(`Demo password for every seeded account: ${PASSWORD}`);

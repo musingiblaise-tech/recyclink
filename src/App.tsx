@@ -12,6 +12,9 @@ const DesignerProfile = lazy(() => import('./pages/fashion/DesignerProfile'));
 const Collections = lazy(() => import('./pages/fashion/Collections'));
 const CollectionDetail = lazy(() => import('./pages/fashion/CollectionDetail'));
 const AiWorkspace = lazy(() => import('./pages/ai/AiWorkspace'));
+const TransformStudio = lazy(() => import('./pages/transform/TransformStudio'));
+const TransformAcademy = lazy(() => import('./pages/transform/TransformAcademy'));
+const TransformProject = lazy(() => import('./pages/transform/TransformProject'));
 const Intelligence = lazy(() => import('./pages/intelligence/Intelligence'));
 const Reels = lazy(() => import('./pages/reels/Reels'));
 const ReelStudio = lazy(() => import('./pages/reels/ReelStudio'));
@@ -51,6 +54,7 @@ const AdminReports = lazy(() => import('./pages/admin/AdminReports'));
 const AdminCategories = lazy(() => import('./pages/admin/AdminCategories'));
 const AdminSettings = lazy(() => import('./pages/admin/AdminSettings'));
 const AdminAudit = lazy(() => import('./pages/admin/AdminAudit'));
+const AdminTransform = lazy(() => import('./pages/admin/AdminTransform'));
 
 function RouteFallback() {
   return (
@@ -77,6 +81,9 @@ export default function App() {
           <Route path="collections" element={<Collections />} />
           <Route path="collections/:slug" element={<CollectionDetail />} />
           <Route path="ai" element={<AiWorkspace />} />
+          <Route path="transform" element={<TransformStudio />} />
+          <Route path="transform/academy" element={<TransformAcademy />} />
+          <Route path="transform/project/:slug" element={<TransformProject />} />
           <Route path="intelligence" element={<Intelligence />} />
           <Route path="reels" element={<Reels />} />
           <Route path="reels/studio" element={<RequireAuth><ReelStudio /></RequireAuth>} />
@@ -119,6 +126,7 @@ export default function App() {
           <Route path="reports" element={<AdminReports />} />
           <Route path="categories" element={<AdminCategories />} />
           <Route path="settings" element={<AdminSettings />} />
+          <Route path="transform" element={<AdminTransform />} />
           <Route path="audit" element={<AdminAudit />} />
         </Route>
       </Routes>

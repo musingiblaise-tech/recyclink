@@ -73,3 +73,19 @@ Demo accounts (password `Sukura2026!`): `admin@sukura.rw`, `demo@sukura.rw`, `ow
   With mail configured the reset token is never returned by the API.
 - Impact figures come from `server/lib/impact.js` methodology and are marked unverified until an admin
   verifies the underlying transaction.
+
+## AI Transform (added with the waste-to-value bench)
+
+- Tables: `transform_pathways`, `transform_sources`, `transform_scans`, `transform_plans` in
+  `server/lib/db.js`. The catalogue itself lives in `server/lib/transform-catalog.js` and is seeded by
+  `server/seed.js`; editing a pathway means editing the catalogue and reseeding, not writing SQL.
+- Model plumbing is shared: `server/lib/llm.js` holds `providerChain`, `askModel`, `classifyImage` and
+  `classifyImageWith`. Both `routes/ai.js` and `routes/transform.js` import from it. If you move a
+  helper, grep for `translateProvider`-style locals first — an extraction once dropped one and the
+  whole `/api/ai/status` route started returning 500.
+- `transform_plans.user_id` is NOT NULL and the seeded plans belong to `users.collector` (the demo
+  account), not a key called `demo`.
+- Project pages are public; plans, tutor questions and product records need the owner. `loadPlan`
+  must answer 401 before it touches `plan.user_id`, or an anonymous request throws.
+- The Transform nav item is `wideOnly`: the header hides it below `xl` because eight top-level items
+  overflow at 1024px. It stays reachable from the More menu and the mobile sheet.

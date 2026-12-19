@@ -13,6 +13,7 @@ export const LANGUAGES: { code: Lang; label: string; native: string; dir: 'ltr' 
 const en: Record<string, string> = {
   'nav.home': 'Home', 'nav.marketplace': 'Marketplace', 'nav.fashion': 'Fashion', 'nav.business': 'Business',
   'nav.intelligence': 'Intelligence', 'nav.reels': 'Reels', 'nav.more': 'More', 'nav.ai': 'SUKURA AI',
+  'nav.transform': 'Transform',
   'nav.global': 'Global Connections', 'nav.logistics': 'Logistics', 'nav.impact': 'Impact',
   'nav.how': 'How it works', 'nav.help': 'Help Centre', 'nav.about': 'About', 'nav.contact': 'Contact',
   'nav.credits': 'Image credits', 'nav.admin': 'Administration', 'nav.account': 'My account',
@@ -148,6 +149,7 @@ const en: Record<string, string> = {
 const rw: Record<string, string> = {
   'nav.home': 'Ahabanza', 'nav.marketplace': 'Isoko', 'nav.fashion': 'Imyambaro', 'nav.business': 'Ubucuruzi',
   'nav.intelligence': 'Isesengura', 'nav.reels': 'Videwo', 'nav.more': 'Ibindi', 'nav.ai': 'SUKURA AI',
+  'nav.transform': 'Guhindura',
   'nav.global': 'Isoko mpuzamahanga', 'nav.logistics': 'Gutwara', 'nav.impact': 'Ingaruka',
   'nav.how': 'Bikorwa gute', 'nav.help': 'Ubufasha', 'nav.about': 'Abo turi bo', 'nav.contact': 'Twandikire',
   'nav.credits': 'Abo amafoto ari abo', 'nav.admin': 'Ubuyobozi', 'nav.account': 'Konti yanjye',
@@ -273,6 +275,7 @@ const rw: Record<string, string> = {
 const fr: Record<string, string> = {
   'nav.home': 'Accueil', 'nav.marketplace': 'Marché', 'nav.fashion': 'Mode', 'nav.business': 'Entreprise',
   'nav.intelligence': 'Intelligence', 'nav.reels': 'Vidéos', 'nav.more': 'Plus', 'nav.ai': 'SUKURA AI',
+  'nav.transform': 'Transformer',
   'nav.global': 'Connexions internationales', 'nav.logistics': 'Logistique', 'nav.impact': 'Impact',
   'nav.how': 'Comment ça marche', 'nav.help': 'Aide', 'nav.about': 'À propos', 'nav.contact': 'Contact',
   'nav.credits': 'Crédits photo', 'nav.admin': 'Administration', 'nav.account': 'Mon compte',
@@ -397,6 +400,7 @@ const fr: Record<string, string> = {
 const sw: Record<string, string> = {
   'nav.home': 'Mwanzo', 'nav.marketplace': 'Soko', 'nav.fashion': 'Mavazi', 'nav.business': 'Biashara',
   'nav.intelligence': 'Uchambuzi', 'nav.reels': 'Video', 'nav.more': 'Zaidi', 'nav.ai': 'SUKURA AI',
+  'nav.transform': 'Badilisha',
   'nav.global': 'Miunganisho ya kimataifa', 'nav.logistics': 'Usafirishaji', 'nav.impact': 'Athari',
   'nav.how': 'Inavyofanya kazi', 'nav.help': 'Msaada', 'nav.about': 'Kuhusu', 'nav.contact': 'Wasiliana',
   'nav.credits': 'Sifa za picha', 'nav.admin': 'Utawala', 'nav.account': 'Akaunti yangu',
@@ -521,6 +525,7 @@ const sw: Record<string, string> = {
 const ar: Record<string, string> = {
   'nav.home': 'الرئيسية', 'nav.marketplace': 'السوق', 'nav.fashion': 'الأزياء', 'nav.business': 'الأعمال',
   'nav.intelligence': 'التحليلات', 'nav.reels': 'الفيديوهات', 'nav.more': 'المزيد', 'nav.ai': 'سوكورا AI',
+  'nav.transform': 'التحويل',
   'nav.global': 'الروابط الدولية', 'nav.logistics': 'الخدمات اللوجستية', 'nav.impact': 'الأثر',
   'nav.how': 'كيف تعمل', 'nav.help': 'مركز المساعدة', 'nav.about': 'من نحن', 'nav.contact': 'اتصل بنا',
   'nav.credits': 'مصادر الصور', 'nav.admin': 'الإدارة', 'nav.account': 'حسابي',

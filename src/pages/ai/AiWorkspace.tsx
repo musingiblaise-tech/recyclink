@@ -126,6 +126,9 @@ export default function AiWorkspace() {
               <p className="mt-2 max-w-2xl text-[13px] leading-relaxed text-muted">
                 Five tools that operate on real records: image analysis, listing drafts, price evidence, translation and processing routes. Each one states its method and its limits.
               </p>
+              <Link to="/transform" className="mt-3 inline-flex items-center gap-1.5 text-[12px] font-medium text-brand-700 hover:underline">
+                Looking for what the material can become? Open AI Transform <ArrowRight size={13} />
+              </Link>
             </div>
             {status && (
               <div className="grid gap-1.5 text-[10.5px]">

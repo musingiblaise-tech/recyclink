@@ -3,120 +3,14 @@ import { all, get, run, nowIso } from '../lib/db.js';
 import { currentUser, requireAuth } from '../lib/auth.js';
 import { str, num, int, json } from '../lib/util.js';
 import { computeImpact } from '../lib/impact.js';
+import {
+  ASSISTANT_SYSTEM, chatCompletion, classifyImage, llmConfigured, llmLabel, providerChain, visionProvider,
+} from '../lib/llm.js';
 
 const router = Router();
 
 const VISION_MODEL = 'sukura-colour-texture-v1';
-// Configuration is read at call time so a .env loaded at boot is honoured.
-// AI_LLM_CHAIN holds an ordered list of OpenAI-compatible providers; the first
-// one that answers wins, and the rest act as failover.
-function providerChain() {
-  const raw = process.env.AI_LLM_CHAIN;
-  if (raw) {
-    try {
-      const list = JSON.parse(raw);
-      const usable = (Array.isArray(list) ? list : []).filter((p) => p?.endpoint && p?.key && p?.model);
-      if (usable.length) return usable;
-    } catch {
-      console.error('[ai] AI_LLM_CHAIN is not valid JSON; falling back to AI_LLM_* settings.');
-    }
-  }
-  if (process.env.AI_LLM_ENDPOINT && process.env.AI_LLM_KEY) {
-    return [{
-      name: 'external-llm',
-      endpoint: process.env.AI_LLM_ENDPOINT,
-      key: process.env.AI_LLM_KEY,
-      model: process.env.AI_LLM_MODEL || 'gpt-4o-mini',
-    }];
-  }
-  return [];
-}
-
-const llmConfigured = () => providerChain().length > 0;
-const llmLabel = () => {
-  const chain = providerChain();
-  return chain.length ? `${chain[0].name} (${chain[0].model})` : 'sukura-rules';
-};
 const translateProvider = () => process.env.TRANSLATE_PROVIDER || 'mymemory';
-
-const ASSISTANT_SYSTEM = [
-  'You are the SUKURA assistant for a circular-economy marketplace in Rwanda.',
-  'Answer only from the records supplied. Never invent prices, quantities or statistics.',
-  'If the records are insufficient, say so plainly and name what is missing.',
-  'Reply in the language of the question, in at most 120 words, without markdown headings.',
-].join(' ');
-
-const VISION_SYSTEM = [
-  'You classify photographs of recyclable material for a Rwandan circular-economy marketplace.',
-  'Answer with JSON only, no prose and no code fences, using this shape:',
-  '{"category":"plastics|paper|metals|glass|textiles|e-waste|organic|unknown",',
-  '"subtype":"short specific name","confidence":0-100,"condition":"one short phrase",',
-  '"evidence":"what in the image supports this, one sentence",',
-  '"verification":"what a human must check before listing"}',
-  'Use "unknown" when the image does not show enough. Never guess a polymer code or alloy.',
-].join(' ');
-
-async function chatCompletion(provider, messages, { maxTokens = 500, temperature = 0.2 } = {}) {
-  const body = { model: provider.model, temperature, max_tokens: maxTokens, messages };
-  if (provider.reasoningEffort) body.reasoning_effort = provider.reasoningEffort;
-  const res = await fetch(provider.endpoint, {
-    method: 'POST',
-    headers: { authorization: `Bearer ${provider.key}`, 'content-type': 'application/json' },
-    body: JSON.stringify(body),
-    signal: AbortSignal.timeout(20000),
-  });
-  if (!res.ok) throw new Error(`${provider.name} responded ${res.status}`);
-  const payload = await res.json();
-  const text = payload?.choices?.[0]?.message?.content?.trim();
-  if (!text) throw new Error(`${provider.name} returned an empty answer`);
-  return text;
-}
-
-async function askModel(question, grounding) {
-  const chain = providerChain();
-  if (!chain.length) return null;
-  const messages = [
-    { role: 'system', content: ASSISTANT_SYSTEM },
-    { role: 'user', content: `Question: ${question}\n\nRecords:\n${grounding}` },
-  ];
-  let lastError = null;
-  for (const provider of chain) {
-    try {
-      return { answer: await chatCompletion(provider, messages), provider: provider.name };
-    } catch (err) {
-      lastError = err;
-      console.error(`[ai] ${err.message}; trying the next provider`);
-    }
-  }
-  throw lastError || new Error('no provider answered');
-}
-
-function visionProvider() {
-  const endpoint = process.env.AI_VISION_ENDPOINT;
-  const key = process.env.AI_VISION_KEY;
-  const model = process.env.AI_VISION_MODEL;
-  return endpoint && key && model ? { name: 'vision', endpoint, key, model } : null;
-}
-
-async function classifyImage(imageDataUrl, notes) {
-  const provider = visionProvider();
-  if (!provider) return null;
-  const text = await chatCompletion(provider, [
-    { role: 'system', content: VISION_SYSTEM },
-    {
-      role: 'user',
-      content: [
-        { type: 'text', text: notes ? `The supplier adds: ${notes}` : 'Classify this material.' },
-        { type: 'image_url', image_url: { url: imageDataUrl } },
-      ],
-    },
-  ], { maxTokens: 400, temperature: 0 });
-  const cleaned = text.replace(/^```(?:json)?/i, '').replace(/```$/, '').trim();
-  const parsed = JSON.parse(cleaned.slice(cleaned.indexOf('{'), cleaned.lastIndexOf('}') + 1));
-  if (!parsed || typeof parsed.category !== 'string') return null;
-  return parsed;
-}
-
 const SUBTYPES = {
   plastics: ['PET', 'HDPE', 'LDPE', 'PP', 'PVC', 'PS', 'Mixed plastics'],
   paper: ['Cardboard', 'Corrugated cardboard', 'Office paper', 'Newspaper', 'Mixed paper'],

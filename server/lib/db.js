@@ -566,7 +566,77 @@ CREATE INDEX IF NOT EXISTS idx_offers_seller ON offers(seller_id, status);
 CREATE INDEX IF NOT EXISTS idx_transactions_parties ON transactions(buyer_id, seller_id);
 CREATE INDEX IF NOT EXISTS idx_impact_user ON impact_records(user_id);
 CREATE INDEX IF NOT EXISTS idx_reels_status ON reels(status, created_at);
+
+CREATE TABLE IF NOT EXISTS transform_pathways (
+  id INTEGER PRIMARY KEY,
+  slug TEXT UNIQUE NOT NULL,
+  title TEXT NOT NULL,
+  material_slug TEXT NOT NULL,
+  material_name TEXT NOT NULL,
+  product TEXT NOT NULL,
+  summary TEXT NOT NULL,
+  difficulty TEXT NOT NULL,
+  safety TEXT NOT NULL,
+  minutes INTEGER,
+  skills TEXT NOT NULL DEFAULT '[]',
+  tools TEXT NOT NULL DEFAULT '[]',
+  materials TEXT NOT NULL DEFAULT '[]',
+  steps TEXT NOT NULL DEFAULT '[]',
+  quality_checks TEXT NOT NULL DEFAULT '[]',
+  mistakes TEXT NOT NULL DEFAULT '[]',
+  buyers TEXT NOT NULL DEFAULT '[]',
+  safety_notes TEXT NOT NULL DEFAULT '[]',
+  status TEXT NOT NULL DEFAULT 'published',
+  reviewed_by TEXT,
+  reviewed_at TEXT,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS transform_sources (
+  id INTEGER PRIMARY KEY,
+  pathway_id INTEGER REFERENCES transform_pathways(id),
+  label TEXT NOT NULL,
+  url TEXT,
+  publisher TEXT,
+  kind TEXT NOT NULL,
+  claim TEXT
+);
+
+CREATE TABLE IF NOT EXISTS transform_scans (
+  id INTEGER PRIMARY KEY,
+  public_id TEXT UNIQUE NOT NULL,
+  user_id INTEGER REFERENCES users(id),
+  material_slug TEXT,
+  material_name TEXT,
+  subtype TEXT,
+  confidence INTEGER,
+  condition TEXT,
+  method TEXT,
+  model TEXT,
+  notes TEXT,
+  candidates_json TEXT,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS transform_plans (
+  id INTEGER PRIMARY KEY,
+  public_id TEXT UNIQUE NOT NULL,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  pathway_id INTEGER NOT NULL REFERENCES transform_pathways(id),
+  scan_id INTEGER REFERENCES transform_scans(id),
+  level TEXT NOT NULL DEFAULT 'beginner',
+  status TEXT NOT NULL DEFAULT 'active',
+  completed_steps TEXT NOT NULL DEFAULT '[]',
+  product_json TEXT,
+  started_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_transform_pathways_material ON transform_pathways(material_slug, status);
+CREATE INDEX IF NOT EXISTS idx_transform_plans_user ON transform_plans(user_id, updated_at);
+CREATE INDEX IF NOT EXISTS idx_transform_scans_created ON transform_scans(created_at);
 `);
+
 
 export const all = (sql, ...params) => db.prepare(sql).all(...params);
 export const get = (sql, ...params) => db.prepare(sql).get(...params);

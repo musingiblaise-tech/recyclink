@@ -11,7 +11,7 @@ import { useI18n } from '../lib/i18n';
 import { api } from '../lib/api';
 import { Avatar } from './ui';
 
-type NavItem = { label: string; to: string; children?: { label: string; to: string; note?: string }[] };
+type NavItem = { label: string; to: string; wideOnly?: boolean; children?: { label: string; to: string; note?: string }[] };
 
 export function Header() {
   const { t } = useI18n();
@@ -72,10 +72,19 @@ export function Header() {
         { label: 'Data sources', to: '/intelligence?tab=sources' },
       ],
     },
+    {
+      label: t('nav.transform'), to: '/transform', wideOnly: true,
+      children: [
+        { label: 'Scan a material', to: '/transform', note: 'Photograph waste, see what it can become' },
+        { label: 'Transform Academy', to: '/transform/academy', note: 'Guided projects with sources' },
+        { label: 'My projects', to: '/transform/academy?tab=mine', note: 'Progress and finished products' },
+      ],
+    },
     { label: t('nav.reels'), to: '/reels' },
     {
       label: t('nav.more'), to: '/more',
       children: [
+        { label: t('nav.transform'), to: '/transform', note: 'Scan waste, learn what it can become' },
         { label: t('nav.ai'), to: '/ai', note: 'Identify materials and draft listings' },
         { label: t('nav.global'), to: '/global', note: 'Cross-border buyers and suppliers' },
         { label: t('nav.logistics'), to: '/logistics', note: 'Collection and delivery' },
@@ -172,7 +181,7 @@ export function Header() {
 
           <div ref={navRef} className="hidden items-center gap-0.5 lg:flex">
             {nav.map((item) => (
-              <div key={item.label} className="relative">
+              <div key={item.label} className={item.wideOnly ? 'relative hidden xl:block' : 'relative'}>
                 {item.children ? (
                   <>
                     <button
