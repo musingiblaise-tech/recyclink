@@ -7,9 +7,36 @@ import { computeImpact } from '../lib/impact.js';
 const router = Router();
 
 const VISION_MODEL = 'sukura-colour-texture-v1';
-// Read at call time so a .env loaded at boot is honoured.
-const llmEndpoint = () => process.env.AI_LLM_ENDPOINT || '';
-const llmConfigured = () => Boolean(process.env.AI_LLM_ENDPOINT && process.env.AI_LLM_KEY);
+// Configuration is read at call time so a .env loaded at boot is honoured.
+// AI_LLM_CHAIN holds an ordered list of OpenAI-compatible providers; the first
+// one that answers wins, and the rest act as failover.
+function providerChain() {
+  const raw = process.env.AI_LLM_CHAIN;
+  if (raw) {
+    try {
+      const list = JSON.parse(raw);
+      const usable = (Array.isArray(list) ? list : []).filter((p) => p?.endpoint && p?.key && p?.model);
+      if (usable.length) return usable;
+    } catch {
+      console.error('[ai] AI_LLM_CHAIN is not valid JSON; falling back to AI_LLM_* settings.');
+    }
+  }
+  if (process.env.AI_LLM_ENDPOINT && process.env.AI_LLM_KEY) {
+    return [{
+      name: 'external-llm',
+      endpoint: process.env.AI_LLM_ENDPOINT,
+      key: process.env.AI_LLM_KEY,
+      model: process.env.AI_LLM_MODEL || 'gpt-4o-mini',
+    }];
+  }
+  return [];
+}
+
+const llmConfigured = () => providerChain().length > 0;
+const llmLabel = () => {
+  const chain = providerChain();
+  return chain.length ? `${chain[0].name} (${chain[0].model})` : 'sukura-rules';
+};
 const translateProvider = () => process.env.TRANSLATE_PROVIDER || 'mymemory';
 
 const ASSISTANT_SYSTEM = [
@@ -19,25 +46,75 @@ const ASSISTANT_SYSTEM = [
   'Reply in the language of the question, in at most 120 words, without markdown headings.',
 ].join(' ');
 
-// OpenAI-compatible chat completion. Any provider that speaks this shape works
-// (OpenAI, Groq, OpenRouter, Mistral, a local Ollama or vLLM).
-async function askModel(question, grounding) {
-  const res = await fetch(llmEndpoint(), {
+const VISION_SYSTEM = [
+  'You classify photographs of recyclable material for a Rwandan circular-economy marketplace.',
+  'Answer with JSON only, no prose and no code fences, using this shape:',
+  '{"category":"plastics|paper|metals|glass|textiles|e-waste|organic|unknown",',
+  '"subtype":"short specific name","confidence":0-100,"condition":"one short phrase",',
+  '"evidence":"what in the image supports this, one sentence",',
+  '"verification":"what a human must check before listing"}',
+  'Use "unknown" when the image does not show enough. Never guess a polymer code or alloy.',
+].join(' ');
+
+async function chatCompletion(provider, messages, { maxTokens = 500, temperature = 0.2 } = {}) {
+  const body = { model: provider.model, temperature, max_tokens: maxTokens, messages };
+  if (provider.reasoningEffort) body.reasoning_effort = provider.reasoningEffort;
+  const res = await fetch(provider.endpoint, {
     method: 'POST',
-    headers: { authorization: `Bearer ${process.env.AI_LLM_KEY}`, 'content-type': 'application/json' },
-    body: JSON.stringify({
-      model: process.env.AI_LLM_MODEL || 'gpt-4o-mini',
-      temperature: 0.2,
-      messages: [
-        { role: 'system', content: ASSISTANT_SYSTEM },
-        { role: 'user', content: `Question: ${question}\n\nRecords:\n${grounding}` },
-      ],
-    }),
-    signal: AbortSignal.timeout(12000),
+    headers: { authorization: `Bearer ${provider.key}`, 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(20000),
   });
-  if (!res.ok) throw new Error(`model responded ${res.status}`);
+  if (!res.ok) throw new Error(`${provider.name} responded ${res.status}`);
   const payload = await res.json();
-  return payload?.choices?.[0]?.message?.content?.trim() || null;
+  const text = payload?.choices?.[0]?.message?.content?.trim();
+  if (!text) throw new Error(`${provider.name} returned an empty answer`);
+  return text;
+}
+
+async function askModel(question, grounding) {
+  const chain = providerChain();
+  if (!chain.length) return null;
+  const messages = [
+    { role: 'system', content: ASSISTANT_SYSTEM },
+    { role: 'user', content: `Question: ${question}\n\nRecords:\n${grounding}` },
+  ];
+  let lastError = null;
+  for (const provider of chain) {
+    try {
+      return { answer: await chatCompletion(provider, messages), provider: provider.name };
+    } catch (err) {
+      lastError = err;
+      console.error(`[ai] ${err.message}; trying the next provider`);
+    }
+  }
+  throw lastError || new Error('no provider answered');
+}
+
+function visionProvider() {
+  const endpoint = process.env.AI_VISION_ENDPOINT;
+  const key = process.env.AI_VISION_KEY;
+  const model = process.env.AI_VISION_MODEL;
+  return endpoint && key && model ? { name: 'vision', endpoint, key, model } : null;
+}
+
+async function classifyImage(imageDataUrl, notes) {
+  const provider = visionProvider();
+  if (!provider) return null;
+  const text = await chatCompletion(provider, [
+    { role: 'system', content: VISION_SYSTEM },
+    {
+      role: 'user',
+      content: [
+        { type: 'text', text: notes ? `The supplier adds: ${notes}` : 'Classify this material.' },
+        { type: 'image_url', image_url: { url: imageDataUrl } },
+      ],
+    },
+  ], { maxTokens: 400, temperature: 0 });
+  const cleaned = text.replace(/^```(?:json)?/i, '').replace(/```$/, '').trim();
+  const parsed = JSON.parse(cleaned.slice(cleaned.indexOf('{'), cleaned.lastIndexOf('}') + 1));
+  if (!parsed || typeof parsed.category !== 'string') return null;
+  return parsed;
 }
 
 const SUBTYPES = {
@@ -137,19 +214,32 @@ function subtypeGuess(key, f) {
 router.get('/status', (_req, res) => {
   res.json({
     providers: {
-      vision: { id: VISION_MODEL, label: 'On-device colour and texture analysis', external: false, configured: true },
-      languageModel: { id: llmConfigured() ? 'external-llm' : 'sukura-rules', configured: llmConfigured(), note: llmConfigured() ? 'External model connected.' : 'No external language model is configured. The assistant answers from your account data with deterministic rules.' },
+      vision: visionProvider()
+        ? { id: visionProvider().model, label: 'Photograph classification by a vision model', external: true, configured: true }
+        : { id: VISION_MODEL, label: 'On-device colour and texture analysis', external: false, configured: true },
+      languageModel: {
+        id: llmLabel(),
+        configured: llmConfigured(),
+        chain: providerChain().map((p) => `${p.name}:${p.model}`),
+        note: llmConfigured()
+          ? `Answers come from ${llmLabel()}, grounded in the signed-in user's own records.`
+          : 'No external language model is configured. The assistant answers from your account data with deterministic rules.',
+      },
       translation: { id: translateProvider(), configured: true, note: 'MyMemory public translation API with a material glossary fallback.' },
     },
     limitations: [
-      'Material identification is a visual heuristic, not a laboratory test or a trained material classifier.',
-      'The assistant uses your account records and a rules engine. It does not invent market prices or statistics.',
+      visionProvider()
+        ? 'Material identification is a vision model\'s estimate from one photograph. It is not a laboratory test and not a certified grade.'
+        : 'Material identification reads colour and texture on your device. It is not a laboratory test or a certified grade.',
+      llmConfigured()
+        ? 'The assistant answers with a language model whose only context is the records you are allowed to see. It is told to say when the records are insufficient.'
+        : 'The assistant uses your account records and a rules engine. It does not invent market prices or statistics.',
       'Machine translation can miss technical nuance. Always review quantities, grades and specifications.',
     ],
   });
 });
 
-router.post('/identify', (req, res) => {
+router.post('/identify', async (req, res) => {
   const user = currentUser(req);
   const f = req.body.features || {};
   const features = {
@@ -181,7 +271,7 @@ router.post('/identify', (req, res) => {
   const categories = all("SELECT id, slug, name FROM categories WHERE division = 'material'");
   const bySlug = Object.fromEntries(categories.map((c) => [c.slug, c]));
 
-  const candidates = top.map((entry) => ({
+  const heuristic = top.map((entry) => ({
     categorySlug: entry.key,
     categoryName: bySlug[entry.key]?.name || entry.key,
     subtype: subtypeGuess(entry.key, features),
@@ -191,9 +281,41 @@ router.post('/identify', (req, res) => {
     checks: CHECKS[entry.key] || [],
   }));
 
+  // A vision model reads the photograph itself; the pixel heuristic stays as a
+  // second opinion and as the fallback when no model is configured.
+  const image = typeof req.body.image === 'string' && req.body.image.startsWith('data:image/') ? req.body.image : '';
+  let modelResult = null;
+  let modelError = null;
+  if (image && visionProvider()) {
+    if (image.length > 3_500_000) {
+      modelError = 'The photograph was too large to send to the model.';
+    } else {
+      try { modelResult = await classifyImage(image, notes); }
+      catch (err) { modelError = err.message; console.error('[ai] vision failed:', err.message); }
+    }
+  }
+
+  const knownSlug = modelResult && bySlug[modelResult.category] ? modelResult.category : null;
+  const candidates = knownSlug
+    ? [{
+        categorySlug: knownSlug,
+        categoryName: bySlug[knownSlug].name,
+        subtype: modelResult.subtype || subtypeGuess(knownSlug, features),
+        subtypes: SUBTYPES[knownSlug] || [],
+        confidence: Math.min(99, Math.max(5, Math.round(num(modelResult.confidence, 60)))),
+        reasons: [modelResult.evidence, modelResult.condition && `Condition seen: ${modelResult.condition}.`].filter(Boolean),
+        checks: [modelResult.verification, ...(CHECKS[knownSlug] || [])].filter(Boolean).slice(0, 3),
+      }, ...heuristic.filter((c) => c.categorySlug !== knownSlug)].slice(0, 3)
+    : heuristic;
+
   const result = {
-    method: 'heuristic-vision',
-    model: VISION_MODEL,
+    method: modelResult ? 'vision-model' : 'heuristic-vision',
+    model: modelResult ? visionProvider().model : VISION_MODEL,
+    modelNote: modelResult
+      ? 'The photograph was classified by a vision model and cross-checked against colour and texture.'
+      : modelError
+        ? `The vision model did not answer (${modelError}); this result comes from colour and texture only.`
+        : 'Classified from colour, texture and your note. No vision model is configured.',
     candidates,
     features: { ...features, dominantColour: colourName(features.hue, features.saturation, features.brightness) },
     confidenceNote: candidates[0]
@@ -436,10 +558,10 @@ router.post('/assistant', requireAuth, async (req, res) => {
     try {
       const grounding = JSON.stringify({ draft: answer, records: data, sources: citations }).slice(0, 4000);
       const reply = await askModel(question, grounding);
-      if (reply) {
-        answer = reply;
-        provider = 'external-llm';
-        note = 'Answered by the configured model using your authorised records as its only context.';
+      if (reply?.answer) {
+        answer = reply.answer;
+        provider = reply.provider;
+        note = `Answered by ${reply.provider} using your authorised records as its only context.`;
       }
     } catch (err) {
       note = `The configured model did not answer (${err.message}), so this reply comes from the local rules engine.`;

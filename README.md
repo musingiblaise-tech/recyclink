@@ -32,7 +32,8 @@ each item only switches on the feature it belongs to.
 | `APP_URL` | Correct links inside emails | Your domain | — |
 | `MAIL_TRANSPORT=resend` + `MAIL_FROM` + `RESEND_API_KEY` | Password-reset email over HTTPS | [resend.com](https://resend.com) → API Keys. Verify your domain under Domains, or send from their test domain while trialling | Free tier: 3,000 emails/month |
 | `MAIL_TRANSPORT=smtp` + `SMTP_URL` + `MAIL_FROM` | Same, through any mailbox | Gmail: myaccount.google.com → Security → 2-Step Verification → App passwords. Format `smtp://you%40gmail.com:app-password@smtp.gmail.com:587` | Free (Gmail limits ~500/day) |
-| `AI_LLM_ENDPOINT`, `AI_LLM_KEY`, `AI_LLM_MODEL` | A real model behind the business assistant | Any OpenAI-compatible API: [OpenAI](https://platform.openai.com/api-keys), [Groq](https://console.groq.com/keys) (free tier), [OpenRouter](https://openrouter.ai/keys), or a local [Ollama](https://ollama.com) at `http://localhost:11434/v1/chat/completions` | Free tier on Groq/OpenRouter; paid on OpenAI |
+| `AI_LLM_CHAIN` (or `AI_LLM_ENDPOINT` + `AI_LLM_KEY` + `AI_LLM_MODEL`) | A real model behind the business assistant | Any OpenAI-compatible API: [OpenAI](https://platform.openai.com/api-keys), [Groq](https://console.groq.com/keys) (free tier), [OpenRouter](https://openrouter.ai/keys), Ollama Cloud, or a local [Ollama](https://ollama.com) at `http://localhost:11434/v1/chat/completions`. The chain is tried in order, so Groq can answer and OpenAI can take over when Groq is down | Free tier on Groq/OpenRouter; paid on OpenAI |
+| `AI_VISION_ENDPOINT`, `AI_VISION_KEY`, `AI_VISION_MODEL` | Photograph classification in the AI workspace | A model that accepts image input, e.g. `qwen/qwen3.8-27b` on Groq or `gpt-4o-mini` on OpenAI | Included in the free Groq tier |
 | `TRANSLATE_PROVIDER=mymemory` | Live translation calls | No key needed — [mymemory.translated.net](https://mymemory.translated.net/doc/spec.php) | Free, rate-limited |
 
 Without a mail provider the reset link is written to `server/data/outbox.log` and shown on the
@@ -64,8 +65,9 @@ A single-process deployment needs two things: a persistent volume for `server/da
 - **GPS tracking.** Logistics records statuses, not live vehicle positions.
 - **External market data.** NISR, REMA and RDB appear as integration points with no dataset imported.
 - **Media processing.** Uploads are stored as sent; there is no thumbnail or transcode step.
-- **AI material identification.** Runs on a local colour and texture heuristic, labelled as such in
-  the interface. Pointing it at a vision model is the next step; the response shape is ready.
+- **AI material identification.** Uses a vision model when `AI_VISION_*` is set and says so in the
+  result. Without it, the tool falls back to colour and texture analysis on the device and labels the
+  answer as such. Neither is a laboratory grade.
 
 ## Security notes
 

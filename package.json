@@ -9,7 +9,7 @@
     "build": "tsc -b && vite build",
     "start": "NODE_ENV=production node server/index.js",
     "seed": "node server/seed.js",
-    "reset": "rm -f server/data/sukura.db && node server/seed.js"
+    "reset": "node server/reset.js"
   },
   "dependencies": {
     "express": "^4.21.2",

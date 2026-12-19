@@ -20,7 +20,8 @@ type Candidate = {
   confidence: number; reasons: string[]; checks: string[];
 };
 type IdentifyResult = {
-  method: string; candidates: Candidate[]; confidenceNote: string; limitations: string[];
+  method: string; model?: string; modelNote?: string;
+  candidates: Candidate[]; confidenceNote: string; limitations: string[];
   features: { dominantColour: string; saturation: number; brightness: number; edge: number; variance: number };
 };
 type PriceResult = {
@@ -185,6 +186,28 @@ export default function AiWorkspace() {
   );
 }
 
+// The vision model only needs a readable thumbnail, and the request stays small
+// on a slow connection.
+function downscale(file: File, max = 1000): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const scale = Math.min(1, max / Math.max(img.width, img.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      const ctx = canvas.getContext('2d');
+      if (!ctx) { reject(new Error('canvas unavailable')); return; }
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      resolve(canvas.toDataURL('image/jpeg', 0.82));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('image could not be read')); };
+    img.src = url;
+  });
+}
+
 function Panel({ title, sub, children, aside }: { title: string; sub?: string; children: React.ReactNode; aside?: React.ReactNode }) {
   return (
     <section className="rounded-[8px] border border-line bg-white">
@@ -203,6 +226,7 @@ function Panel({ title, sub, children, aside }: { title: string; sub?: string; c
 function Identify({ categories }: { categories: Category[] }) {
   const { push } = useToast();
   const [preview, setPreview] = useState<string | null>(null);
+  const [imageData, setImageData] = useState<string | null>(null);
   const [features, setFeatures] = useState<Awaited<ReturnType<typeof extractFeatures>> | null>(null);
   const [notes, setNotes] = useState('');
   const [result, setResult] = useState<IdentifyResult | null>(null);
@@ -215,8 +239,10 @@ function Identify({ categories }: { categories: Category[] }) {
     if (!file.type.startsWith('image/')) { setError('Choose an image file (JPG, PNG or HEIC).'); return; }
     setError(null);
     setResult(null);
+    setImageData(null);
     setPreview(URL.createObjectURL(file));
     try { setFeatures(await extractFeatures(file)); } catch { setError('That image could not be read.'); }
+    try { setImageData(await downscale(file)); } catch { setImageData(null); }
   };
 
   const analyse = async () => {
@@ -224,7 +250,7 @@ function Identify({ categories }: { categories: Category[] }) {
     setBusy(true);
     setError(null);
     try {
-      const res = await api<IdentifyResult>('/ai/identify', { method: 'POST', body: { features, notes } });
+      const res = await api<IdentifyResult>('/ai/identify', { method: 'POST', body: { features, notes, image: imageData || undefined } });
       setResult(res);
     } catch (err: any) { setError(err.message); } finally { setBusy(false); }
   };
@@ -232,7 +258,7 @@ function Identify({ categories }: { categories: Category[] }) {
   return (
     <Panel
       title="Material identification"
-      sub="Upload a photograph. The tool reads colour, texture and transparency on your device, then suggests the most likely categories."
+      sub="Upload a photograph. A vision model reads the image and ranks the most likely categories, with the checks a buyer will want."
       aside={<Chip tone="amber">Heuristic — not a laboratory test</Chip>}
     >
       <div className="grid gap-5 md:grid-cols-[1fr_1fr]">
@@ -284,6 +310,12 @@ function Identify({ categories }: { categories: Category[] }) {
           )}
           {result && (
             <div>
+              <div className="mb-2 flex flex-wrap items-center gap-2">
+                <span className={`chip ${result.method === 'vision-model' ? 'border-brand-600/30 bg-brand-50 text-brand-800' : ''}`}>
+                  {result.method === 'vision-model' ? `Vision model · ${result.model}` : 'On-device analysis'}
+                </span>
+                {result.modelNote && <span className="text-[10px] text-muted">{result.modelNote}</span>}
+              </div>
               <p className="text-[11.5px] leading-relaxed text-ink-2">{result.confidenceNote}</p>
               <div className="mt-3 space-y-2.5">
                 {result.candidates.map((c, i) => (

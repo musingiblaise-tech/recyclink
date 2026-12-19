@@ -15,6 +15,7 @@ const AiWorkspace = lazy(() => import('./pages/ai/AiWorkspace'));
 const Intelligence = lazy(() => import('./pages/intelligence/Intelligence'));
 const Reels = lazy(() => import('./pages/reels/Reels'));
 const ReelStudio = lazy(() => import('./pages/reels/ReelStudio'));
+const ReelDetail = lazy(() => import('./pages/reels/ReelDetail'));
 const Global = lazy(() => import('./pages/global/Global'));
 const BusinessDirectory = lazy(() => import('./pages/global/BusinessDirectory'));
 const BusinessProfile = lazy(() => import('./pages/global/BusinessProfile'));
@@ -79,6 +80,7 @@ export default function App() {
           <Route path="intelligence" element={<Intelligence />} />
           <Route path="reels" element={<Reels />} />
           <Route path="reels/studio" element={<RequireAuth><ReelStudio /></RequireAuth>} />
+          <Route path="reels/:publicId" element={<ReelDetail />} />
           <Route path="global" element={<Global />} />
           <Route path="businesses" element={<BusinessDirectory />} />
           <Route path="businesses/:slug" element={<BusinessProfile />} />

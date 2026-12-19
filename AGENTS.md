@@ -51,15 +51,24 @@ Demo accounts (password `Sukura2026!`): `admin@sukura.rw`, `demo@sukura.rw`, `ow
 - The production CSP must keep `https://fonts.googleapis.com` in `style-src` and
   `https://fonts.gstatic.com` in `font-src`, or the app silently falls back to system fonts.
 - `playwright-core` is installed with `--no-save` for QA runs; a plain `npm install` prunes it.
+- `npm run reset` runs `server/reset.js`, which deletes `sukura.db`, `-wal` and `-shm` before seeding.
+  Deleting only the main file leaves stale WAL pages that get replayed over an empty database, which
+  produced an empty users table once. Stop the dev server first; it holds the file open.
+- AI providers come from `AI_LLM_CHAIN` (JSON list, first success wins). Keep secrets in `.env` only:
+  `.env` is gitignored, `.env.example` documents every key and must never hold a real one.
+- `/reels` is the Instagram-style grid; `/reels/:publicId` is the viewer. `?reel=` links redirect to the
+  path. `/reels/studio` is static and wins over the dynamic segment in React Router's ranking.
 
 ## Known gaps (do not claim these are done)
 
 - Marketing copy on the home page beyond the division cards is English-only; listing titles,
   descriptions, condition/quality values and province names stay in the seller's language by design
   (they are data, not chrome). Category labels, navigation, footer and marketplace filters are translated.
-- AI features fall back to a local rules engine. Set `AI_LLM_ENDPOINT`, `AI_LLM_KEY` and
-  `AI_LLM_MODEL` to route the assistant through any OpenAI-compatible model; `/api/ai/status` reports
-  which one answered, and an unreachable model falls back with a note.
+- AI features fall back to a local rules engine. Set `AI_LLM_CHAIN` (or `AI_LLM_ENDPOINT` + `AI_LLM_KEY`)
+  to route the assistant through an OpenAI-compatible model; `/api/ai/status` reports the chain and
+  which provider answered, and an unreachable model falls back with a note.
+- Material identification sends the photograph to `AI_VISION_MODEL` when it is configured; without it
+  the result comes from on-device colour and texture analysis and says so.
 - Mail goes to `server/data/outbox.log` until `MAIL_TRANSPORT` (`resend` or `smtp`) is configured.
   With mail configured the reset token is never returned by the API.
 - Impact figures come from `server/lib/impact.js` methodology and are marked unverified until an admin
