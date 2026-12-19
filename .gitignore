@@ -1,0 +1,10 @@
+node_modules/
+dist/
+*.log
+*.tsbuildinfo
+server/data/*.db
+server/data/*.db-journal
+.env
+.env.*
+.DS_Store
+.agent_tmp/

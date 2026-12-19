@@ -1,0 +1,165 @@
+import { Router } from 'express';
+import { get, run, nowIso } from '../lib/db.js';
+import {
+  hashPassword, verifyPassword, createSession, sessionCookie, clearCookie,
+  currentUser, publicUser, requireAuth, rateLimit,
+} from '../lib/auth.js';
+import { uid, slugify, str, emailOk, audit } from '../lib/util.js';
+
+const router = Router();
+
+router.post('/register', (req, res) => {
+  const ip = req.ip;
+  if (!rateLimit(`register:${ip}`, 10, 3600_000)) {
+    return res.status(429).json({ error: 'Too many attempts. Please try again later.' });
+  }
+  const name = str(req.body.name, 120);
+  const email = str(req.body.email, 160).toLowerCase();
+  const password = String(req.body.password || '');
+  const accountType = ['individual', 'collector', 'business', 'designer', 'logistics'].includes(req.body.accountType)
+    ? req.body.accountType : 'individual';
+  const country = str(req.body.country, 2).toUpperCase() || 'RW';
+  const language = ['en', 'rw', 'fr', 'sw', 'ar'].includes(req.body.language) ? req.body.language : 'en';
+
+  if (name.length < 2) return res.status(400).json({ error: 'Enter your full name.', field: 'name' });
+  if (!emailOk(email)) return res.status(400).json({ error: 'Enter a valid email address.', field: 'email' });
+  if (password.length < 8) return res.status(400).json({ error: 'Use at least 8 characters for your password.', field: 'password' });
+  if (get('SELECT id FROM users WHERE email = ?', email)) {
+    return res.status(409).json({ error: 'An account with this email already exists.', field: 'email' });
+  }
+
+  const now = nowIso();
+  const colors = ['#1a7f3c', '#6b4bd8', '#2563eb', '#a9502c', '#a9852c', '#d23b52'];
+  const userId = Number(run(
+    `INSERT INTO users (public_id, name, email, password_hash, account_type, country, language, avatar_color, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    uid('usr_'), name, email, hashPassword(password), accountType, country, language,
+    colors[Math.floor(Math.random() * colors.length)], now, now
+  ).lastInsertRowid);
+
+  let businessId = null;
+  const businessName = str(req.body.businessName, 140);
+  if (accountType === 'business' || accountType === 'designer' || businessName) {
+    if (!businessName) return res.status(400).json({ error: 'Enter your business name.', field: 'businessName' });
+    let slug = slugify(businessName);
+    if (get('SELECT id FROM businesses WHERE slug = ?', slug)) slug = `${slug}-${uid()}`;
+    businessId = Number(run(
+      `INSERT INTO businesses (public_id, owner_id, name, slug, industry, country, city, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      uid('biz_'), userId, businessName, slug,
+      accountType === 'designer' ? 'Circular fashion' : 'Recycling & materials', country, str(req.body.city, 80), now
+    ).lastInsertRowid);
+    run('INSERT INTO business_members (business_id, user_id, role) VALUES (?, ?, ?)', businessId, userId, 'owner');
+  }
+
+  const { token, expires } = createSession(userId);
+  res.setHeader('Set-Cookie', sessionCookie(token, expires));
+  audit(userId, 'user.register', 'user', userId, { accountType }, ip);
+  const user = get('SELECT * FROM users WHERE id = ?', userId);
+  res.status(201).json({ user: publicUser({ ...user, business: businessId ? get('SELECT * FROM businesses WHERE id = ?', businessId) : null }) });
+});
+
+router.post('/login', (req, res) => {
+  const email = str(req.body.email, 160).toLowerCase();
+  const password = String(req.body.password || '');
+  if (!rateLimit(`login:${req.ip}:${email}`, 8, 900_000)) {
+    return res.status(429).json({ error: 'Too many sign-in attempts. Wait a few minutes and try again.' });
+  }
+  const user = get('SELECT * FROM users WHERE email = ?', email);
+  if (!user || !verifyPassword(password, user.password_hash)) {
+    return res.status(401).json({ error: 'Email or password is incorrect.' });
+  }
+  if (user.status !== 'active') {
+    return res.status(403).json({ error: 'This account is suspended. Contact support for help.' });
+  }
+  const { token, expires } = createSession(user.id);
+  res.setHeader('Set-Cookie', sessionCookie(token, expires));
+  audit(user.id, 'user.login', 'user', user.id, null, req.ip);
+  const business = get(
+    `SELECT b.* FROM businesses b JOIN business_members m ON m.business_id = b.id
+     WHERE m.user_id = ? AND m.role IN ('owner','admin') LIMIT 1`, user.id
+  );
+  res.json({ user: publicUser({ ...user, business: business || null }) });
+});
+
+router.post('/logout', (req, res) => {
+  const cookie = req.headers.cookie || '';
+  const match = cookie.match(/sukura_session=([^;]+)/);
+  if (match) run('DELETE FROM sessions WHERE token = ?', match[1]);
+  res.setHeader('Set-Cookie', clearCookie());
+  res.json({ ok: true });
+});
+
+router.get('/me', (req, res) => {
+  res.json({ user: publicUser(currentUser(req)) });
+});
+
+router.patch('/me', requireAuth, (req, res) => {
+  const user = currentUser(req);
+  const fields = [];
+  const values = [];
+  const set = (column, value) => { fields.push(`${column} = ?`); values.push(value); };
+
+  if (req.body.name !== undefined) {
+    const name = str(req.body.name, 120);
+    if (name.length < 2) return res.status(400).json({ error: 'Enter your full name.', field: 'name' });
+    set('name', name);
+  }
+  if (req.body.phone !== undefined) set('phone', str(req.body.phone, 40));
+  if (req.body.bio !== undefined) set('bio', str(req.body.bio, 600));
+  if (req.body.language !== undefined && ['en', 'rw', 'fr', 'sw', 'ar'].includes(req.body.language)) {
+    set('language', req.body.language);
+  }
+  if (req.body.avatarColor !== undefined) set('avatar_color', str(req.body.avatarColor, 9));
+  if (!fields.length) return res.status(400).json({ error: 'No changes submitted.' });
+
+  set('updated_at', nowIso());
+  run(`UPDATE users SET ${fields.join(', ')} WHERE id = ?`, ...values, user.id);
+  const updated = get('SELECT * FROM users WHERE id = ?', user.id);
+  res.json({ user: publicUser({ ...updated, business: user.business }) });
+});
+
+router.post('/change-password', requireAuth, (req, res) => {
+  const user = currentUser(req);
+  const current = String(req.body.currentPassword || '');
+  const next = String(req.body.newPassword || '');
+  if (!verifyPassword(current, user.password_hash)) {
+    return res.status(400).json({ error: 'Your current password is incorrect.', field: 'currentPassword' });
+  }
+  if (next.length < 8) return res.status(400).json({ error: 'Use at least 8 characters.', field: 'newPassword' });
+  run('UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?', hashPassword(next), nowIso(), user.id);
+  audit(user.id, 'user.password_change', 'user', user.id, null, req.ip);
+  res.json({ ok: true });
+});
+
+router.post('/forgot-password', (req, res) => {
+  const email = str(req.body.email, 160).toLowerCase();
+  if (!rateLimit(`reset:${req.ip}`, 5, 900_000)) return res.status(429).json({ error: 'Too many requests. Try again later.' });
+  const user = get('SELECT id FROM users WHERE email = ?', email);
+  if (!user) return res.json({ ok: true, message: 'If the address is registered, a reset link has been created.' });
+  const token = uid('rst_');
+  run('INSERT INTO password_resets (token, user_id, expires_at) VALUES (?, ?, ?)',
+    token, user.id, new Date(Date.now() + 3600_000).toISOString());
+  // No mail provider is configured in this deployment, so the token is returned
+  // for the operator to deliver rather than pretending an email was sent.
+  res.json({
+    ok: true,
+    delivery: 'manual',
+    resetToken: token,
+    message: 'Email delivery is not configured on this deployment. Use the reset token below within one hour.',
+  });
+});
+
+router.post('/reset-password', (req, res) => {
+  const token = str(req.body.token, 120);
+  const password = String(req.body.password || '');
+  if (password.length < 8) return res.status(400).json({ error: 'Use at least 8 characters.', field: 'password' });
+  const row = get('SELECT * FROM password_resets WHERE token = ? AND used = 0', token);
+  if (!row || row.expires_at < nowIso()) return res.status(400).json({ error: 'This reset link is invalid or has expired.' });
+  run('UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?', hashPassword(password), nowIso(), row.user_id);
+  run('UPDATE password_resets SET used = 1 WHERE token = ?', token);
+  run('DELETE FROM sessions WHERE user_id = ?', row.user_id);
+  res.json({ ok: true });
+});
+
+export default router;
