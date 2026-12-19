@@ -224,11 +224,19 @@ export default function Marketplace() {
               <ErrorState message={error} onRetry={() => setParams(new URLSearchParams(params), { replace: true })} />
             ) : !data || data.listings.length === 0 ? (
               <div className="rounded-[8px] border border-line bg-white">
-                <EmptyState
-                  title={t('market.emptyTitle')}
-                  body={t('market.emptyBody')}
-                  action={<div className="mt-2 flex gap-2"><button type="button" onClick={clearAll} className="btn btn-outline btn-sm">{t('actions.clear')}</button><Link to="/sell" className="btn btn-primary btn-sm">{t('market.createListing')}</Link></div>}
-                />
+                {activeCount === 0 && !params.get('q') ? (
+                  <EmptyState
+                    title="The marketplace is empty"
+                    body="Listings appear here when a supplier publishes them. Every account, business and listing on SUKURA is created by its owner — nothing is seeded."
+                    action={<div className="mt-2 flex gap-2"><Link to="/register" className="btn btn-primary btn-sm">Create an account</Link><Link to="/sell" className="btn btn-outline btn-sm">{t('market.createListing')}</Link></div>}
+                  />
+                ) : (
+                  <EmptyState
+                    title={t('market.emptyTitle')}
+                    body={t('market.emptyBody')}
+                    action={<div className="mt-2 flex gap-2"><button type="button" onClick={clearAll} className="btn btn-outline btn-sm">{t('actions.clear')}</button><Link to="/sell" className="btn btn-primary btn-sm">{t('market.createListing')}</Link></div>}
+                  />
+                )}
               </div>
             ) : view === 'grid' ? (
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">

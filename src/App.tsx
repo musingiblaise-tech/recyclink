@@ -36,6 +36,7 @@ const Legal = lazy(() => import('./pages/misc/Legal'));
 const NotFound = lazy(() => import('./pages/misc/NotFound'));
 const SignIn = lazy(() => import('./pages/auth/SignIn'));
 const Register = lazy(() => import('./pages/auth/Register'));
+const Setup = lazy(() => import('./pages/auth/Setup'));
 const Dashboard = lazy(() => import('./pages/account/Dashboard'));
 const MyListings = lazy(() => import('./pages/account/MyListings'));
 const Saved = lazy(() => import('./pages/account/Saved'));
@@ -103,6 +104,7 @@ export default function App() {
           <Route path="contact" element={<Contact />} />
           <Route path="credits" element={<Credits />} />
           <Route path="legal/:doc" element={<Legal />} />
+          <Route path="setup" element={<Setup />} />
           <Route path="signin" element={<SignIn />} />
           <Route path="register" element={<Register />} />
           <Route path="dashboard" element={<RequireAuth><Dashboard /></RequireAuth>} />

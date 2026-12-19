@@ -262,14 +262,9 @@ router.get('/demo-data', (_req, res) => {
 });
 
 router.delete('/demo-data', (req, res) => {
-  const demoEmails = [
-    'admin@sukura.rw', 'demo@sukura.rw', 'buyer@sukura.rw', 'owner@greencycle.rw',
-    'studio@nyamihanda.rw', 'studio@ineza.rw', 'maker@terrafirm.rw', 'dispatch@kigalicargo.rw',
-    'buyer@amahoro.co.ke', 'owner@umuganda.rw',
-  ];
-  const demoUsers = all(
-    `SELECT id, email FROM users WHERE email IN (${demoEmails.map(() => '?').join(',')})`, ...demoEmails
-  );
+  // Sample accounts live on their own domain (server/seed-demo.js), so this does
+  // not depend on a list of addresses that could drift or catch a real user.
+  const demoUsers = all("SELECT id FROM users WHERE email LIKE '%@demo.sukura.rw'");
   demoUsers.forEach((u) => run('DELETE FROM users WHERE id = ?', u.id));
   run('DELETE FROM listings WHERE is_demo = 1');
   run('DELETE FROM reels WHERE is_demo = 1');

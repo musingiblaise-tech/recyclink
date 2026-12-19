@@ -10,4 +10,9 @@ for (const file of ['sukura.db', 'sukura.db-wal', 'sukura.db-shm']) {
   fs.rmSync(path.join(dataDir, file), { force: true });
 }
 console.log('Removed the previous database (including WAL and SHM files).');
-await import('./seed.js');
+
+// `npm run reset` builds reference data and no accounts. `npm run reset:demo`
+// adds the optional sample catalogue, which creates the @demo.sukura.rw accounts.
+const demo = process.argv.includes('--demo');
+await import(demo ? './seed-demo.js' : './seed.js');
+if (!demo) console.log('Next: open /setup and create your administrator account.');

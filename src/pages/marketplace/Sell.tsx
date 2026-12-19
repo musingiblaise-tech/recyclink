@@ -6,7 +6,7 @@ import { useI18n, categoryLabel } from '../../lib/i18n';
 import { useToast } from '../../lib/toast';
 import { money, num, unitLabel } from '../../lib/format';
 import { Breadcrumb, Field, Spinner } from '../../components/ui';
-import { DemoTag } from '../../components/ui';
+
 
 type Category = { id: number; slug: string; name: string; division: string; unit: string };
 
@@ -400,9 +400,9 @@ export default function Sell() {
                 </p>
               ))}
             </div>
-            <div className="mt-3 flex items-start gap-2 rounded-[6px] border border-line bg-white p-3 text-[10.5px] leading-relaxed text-muted">
-              <DemoTag className="mt-0.5" />
-              <span>New listings are real records. They are not marked as samples.</span>
+            <div className="mt-3 rounded-[6px] border border-line bg-white p-3 text-[10.5px] leading-relaxed text-muted">
+              Your listing is published under your account and stays editable. Buyers see the quantity, grade
+              and location you enter here — nothing is filled in for you.
             </div>
             <Link to="/marketplace" className="mt-3 block text-[11.5px] text-brand-700 hover:underline">← Back to the marketplace</Link>
           </aside>

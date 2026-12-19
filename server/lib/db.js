@@ -550,6 +550,18 @@ CREATE TABLE IF NOT EXISTS saved_searches (
   created_at TEXT NOT NULL
 );
 
+-- Interface strings translated on demand and kept, so a phrase is machine
+-- translated once per language for the whole platform.
+CREATE TABLE IF NOT EXISTS ui_translations (
+  lang TEXT NOT NULL,
+  hash TEXT NOT NULL,
+  source TEXT NOT NULL,
+  target TEXT NOT NULL,
+  provider TEXT,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (lang, hash)
+);
+
 CREATE TABLE IF NOT EXISTS system_settings (
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL,

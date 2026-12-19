@@ -19,6 +19,8 @@ import impactRoutes from './routes/impact.js';
 import intelligenceRoutes from './routes/intelligence.js';
 import aiRoutes from './routes/ai.js';
 import transformRoutes from './routes/transform.js';
+import setupRoutes from './routes/setup.js';
+import i18nRoutes from './routes/i18n.js';
 import adminRoutes from './routes/admin.js';
 import publicRoutes from './routes/public.js';
 
@@ -58,6 +60,8 @@ app.use('/uploads', express.static(uploadsDir, { maxAge: '7d' }));
 
 app.get('/api/health', (_req, res) => res.json({ ok: true, service: 'sukura-api', time: new Date().toISOString() }));
 
+app.use('/api/setup', setupRoutes);
+app.use('/api/i18n', i18nRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api', catalogRoutes);
 app.use('/api', tradeRoutes);

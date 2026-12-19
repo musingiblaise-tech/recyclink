@@ -22,7 +22,7 @@ export function LanguageMenu({ dark = false, align = 'end' }: { dark?: boolean; 
   };
 
   return (
-    <div className="relative" ref={ref}>
+    <div className="relative z-[60]" ref={ref}>
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
@@ -42,7 +42,7 @@ export function LanguageMenu({ dark = false, align = 'end' }: { dark?: boolean; 
         <ul
           role="listbox"
           aria-label={t('common.language')}
-          className={`absolute ${align === 'end' ? 'end-0' : 'start-0'} z-50 mt-2 w-48 overflow-hidden rounded-lg border border-line bg-white py-1 shadow-[0_18px_40px_-20px_rgba(12,42,32,0.4)]`}
+          className={`absolute ${align === 'end' ? 'end-0' : 'start-0'} z-[60] mt-2 w-48 overflow-hidden rounded-lg border border-line bg-white py-1 shadow-[0_18px_40px_-20px_rgba(12,42,32,0.4)]`}
         >
           {LANGUAGES.map((l) => (
             <li key={l.code} role="option" aria-selected={l.code === lang}>
@@ -59,6 +59,9 @@ export function LanguageMenu({ dark = false, align = 'end' }: { dark?: boolean; 
               </button>
             </li>
           ))}
+          <li className="mt-1 border-t border-line px-3 py-2 text-[10.5px] leading-snug text-muted" aria-hidden="true">
+            {t('common.mtNote')}
+          </li>
         </ul>
       )}
     </div>

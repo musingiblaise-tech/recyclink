@@ -8,14 +8,6 @@ import { useToast } from '../../lib/toast';
 import { Logo } from '../../components/Brand';
 import { Field, Spinner } from '../../components/ui';
 
-const DEMOS = [
-  ['Administrator', 'admin@sukura.rw'],
-  ['Material collector', 'demo@sukura.rw'],
-  ['Business owner', 'owner@greencycle.rw'],
-  ['Fashion designer', 'studio@nyamihanda.rw'],
-  ['Buyer', 'buyer@sukura.rw'],
-];
-
 export default function SignIn() {
   const { t } = useI18n();
   const { login } = useAuth();
@@ -27,12 +19,18 @@ export default function SignIn() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [show, setShow] = useState(false);
+  const [needsSetup, setNeedsSetup] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [mode, setMode] = useState<'signin' | 'forgot' | 'reset'>('signin');
   const [resetToken, setResetToken] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [notice, setNotice] = useState<string | null>(null);
+
+  // A fresh install has no accounts at all, so point the first visitor at /setup.
+  useEffect(() => {
+    api<{ needsSetup: boolean }>('/setup/status').then((r) => setNeedsSetup(r.needsSetup)).catch(() => {});
+  }, []);
 
   // A reset link from the email lands here as /signin?reset=<token>.
   useEffect(() => {
@@ -155,19 +153,15 @@ export default function SignIn() {
             </form>
           )}
 
-          <div className="mt-8 rounded-[8px] border border-line bg-white p-3.5">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">{t('auth.demoTitle')}</p>
-            <p className="mt-1 text-[10.5px] leading-relaxed text-muted">{t('auth.demoNote')}</p>
-            <div className="mt-2 grid gap-1">
-              {DEMOS.map(([role, address]) => (
-                <button key={address} type="button" onClick={() => { setEmail(address); setPassword('Sukura2026!'); }} className="flex items-center justify-between rounded px-2 py-1.5 text-start hover:bg-cream">
-                  <span className="text-[11.5px] text-ink-2">{role}</span>
-                  <span className="font-mono text-[10.5px] text-muted">{address}</span>
-                </button>
-              ))}
+          {needsSetup && (
+            <div className="mt-8 rounded-[8px] border border-brand-200 bg-brand-50 px-3.5 py-3">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-brand-700">This platform is empty</p>
+              <p className="mt-1 text-[11px] leading-relaxed text-ink-2">
+                No account exists yet. Create the administrator account first, then invite your team through the console.
+              </p>
+              <Link to="/setup" className="btn btn-primary btn-sm mt-2.5">Create the administrator</Link>
             </div>
-            <p className="mt-2 border-t border-line pt-2 text-[10px] text-muted">Password for all seeded accounts: <span className="font-mono">Sukura2026!</span></p>
-          </div>
+          )}
         </div>
       </div>
     </div>

@@ -161,6 +161,23 @@ export default function Home() {
                 </div>
               ))}
           </div>
+          {data && data.featured.length + data.latest.length === 0 && (
+            <div className="rounded-[8px] border border-line bg-cream px-5 py-6">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <p className="text-[13px] font-semibold">Nothing is listed yet</p>
+                  <p className="mt-1 max-w-xl text-[12px] leading-relaxed text-muted">
+                    This marketplace opens when the first supplier publishes material. Accounts, listings and
+                    businesses are created by their owners — SUKURA does not seed example stock.
+                  </p>
+                </div>
+                <div className="flex gap-2">
+                  <Link to="/register" className="btn btn-primary btn-sm">Create an account</Link>
+                  <Link to="/marketplace" className="btn btn-outline btn-sm">See the categories</Link>
+                </div>
+              </div>
+            </div>
+          )}
           {data && data.categories.length > 0 && (
             <div className="mt-7 flex flex-wrap items-center gap-2 border-t border-line pt-5">
               <span className="me-1 text-[11px] font-semibold uppercase tracking-[0.1em] text-muted">Browse by material</span>
@@ -215,9 +232,9 @@ export default function Home() {
             <img src="/img/ed-market.jpg" alt="Second-hand clothing hanging at a market" className="aspect-[4/3] w-full object-cover" loading="lazy" />
             <div className="absolute bottom-0 start-0 m-3.5 max-w-[260px] rounded-[8px] bg-white/95 p-3 backdrop-blur">
               <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-brand-700">Textile exchange</p>
-              <p className="mt-1 text-[12px] leading-snug text-ink-2">240 kg of denim offcuts listed by a Kigali studio, sold by weight.</p>
+              <p className="mt-1 text-[12px] leading-snug text-ink-2">Offcuts, deadstock and reusable garments, listed and sold by weight.</p>
               <Link to="/marketplace?category=textiles" className="mt-1.5 inline-flex items-center gap-1 text-[11.5px] font-semibold text-brand-700">
-                See textile listings <ArrowRight size={12} className="flip-x" />
+                See material listings <ArrowRight size={12} className="flip-x" />
               </Link>
             </div>
           </div>
@@ -229,7 +246,7 @@ export default function Home() {
             <p className="mt-4 max-w-md text-[13.5px] leading-relaxed text-ink-2">
               SUKURA FASHION connects designers, tailors and textile recovery businesses with buyers who care where a garment came from. Collections are built from what is already on the shelf: offcuts, deadstock, repaired and re-cut pieces.
             </p>
-            <div className="mt-6 grid grid-cols-3 gap-2.5">
+            <div className={`mt-6 grid grid-cols-3 gap-2.5 ${data && data.fashion.length ? '' : 'hidden'}`}>
               {data?.fashion.slice(0, 3).map((item) => (
                 <Link key={item.id} to={`/listings/${item.publicId}`} className="group">
                   <div className="overflow-hidden rounded-[6px] bg-sand">
@@ -258,13 +275,13 @@ export default function Home() {
               Help that works on the material in front of you.
             </h2>
             <p className="mt-3 max-w-lg text-[13.5px] leading-relaxed text-white/65">
-              Photograph a material to get a starting classification, draft a listing from your own details, and translate a buyer's message. Every result states what it is based on — and what it cannot confirm.
+              Photograph a material to get a starting classification and the projects that fit it, draft a listing from your own details, and translate a buyer's message. Every result states what it is based on — and what it cannot confirm.
             </p>
             <Link to="/ai" className="btn btn-white btn-sm mt-6">Open SUKURA AI <ArrowRight size={13} className="flip-x" /></Link>
           </div>
           <div className="divide-y divide-white/10 border-y border-white/10">
             {[
-              ['Material identification', 'On-device colour and texture analysis suggests a category and the checks a buyer will ask for.'],
+              ['Material identification', 'A vision model suggests the category and condition, names the evidence it used, and says what a human still has to check.'],
               ['Listing composer', 'Turns your quantity, grade and location into a description you can edit.'],
               ['Translation', 'Moves messages and listings between English, French, Swahili and Arabic; Kinyarwanda uses a glossary.'],
               ['Price evidence', 'Shows recorded asking prices and completed transactions — and says when there are too few to quote.'],
@@ -318,7 +335,12 @@ export default function Home() {
             </div>
             <Link to="/reels" className="btn btn-white btn-sm">Watch the feed <PlayCircle size={14} /></Link>
           </div>
-          <div className="mt-7 grid grid-cols-2 gap-3.5 sm:grid-cols-3">
+          {data && data.reels.length === 0 && (
+            <p className="mt-7 border-t border-white/15 pt-5 text-[12.5px] text-white/55">
+              No films have been published yet. Creators upload from the studio once their account exists.
+            </p>
+          )}
+          <div className={`mt-7 grid grid-cols-2 gap-3.5 sm:grid-cols-3 ${data && data.reels.length === 0 ? 'hidden' : ''}`}>
             {(data?.reels || []).map((reel) => (
               <Link key={reel.id} to={`/reels?reel=${reel.publicId}`} className="group relative overflow-hidden rounded-[8px]">
                 <img src={reel.poster} alt="" className="aspect-[9/14] w-full object-cover opacity-90 transition-transform duration-700 group-hover:scale-[1.04]" loading="lazy" />

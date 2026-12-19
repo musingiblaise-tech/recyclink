@@ -74,8 +74,8 @@ const en: Record<string, string> = {
   'auth.collector': 'Material collector', 'auth.business': 'Business', 'auth.designer': 'Fashion designer',
   'auth.logistics': 'Logistics provider', 'auth.businessName': 'Business name', 'auth.city': 'City',
   'auth.forgot': 'Forgot your password?', 'auth.noAccount': 'No account yet?', 'auth.haveAccount': 'Already have an account?',
-  'auth.demoTitle': 'Demonstration accounts', 'auth.demoNote': 'These accounts are seeded for review. All records they own are labelled as samples.',
-  'auth.passwordHint': 'At least 8 characters.', 'auth.country': 'Country', 'auth.language': 'Preferred language',
+ 
+  'auth.passwordHint': 'At least 8 characters.', 'auth.country': 'Country', 'auth.language': 'Preferred language', 'common.language': 'Language', 'common.mtNote': 'Longer passages are machine translated.',
   'auth.terms': 'By creating an account you accept the terms of use and the privacy notice.',
 
   'biz.overview': 'Overview', 'biz.listings': 'Listings', 'biz.inventory': 'Inventory', 'biz.sales': 'Sales',
@@ -137,7 +137,7 @@ const en: Record<string, string> = {
   'footer.privacy': 'Privacy notice',
   'footer.tagline': 'A circular economy platform built in Rwanda: materials, products, fashion, logistics and market data in one connected system.',
   'footer.rights': 'All rights reserved.',
-  'footer.pilot': 'Pilot deployment · demonstration records are labelled',
+  'footer.pilot': 'Pilot deployment · Rwanda',
   'footer.cookies': 'Cookies',
   'div.marketplace': 'Buy and sell materials and recycled products.',
   'div.fashion': 'Circular fashion, designers and textile exchange.',
@@ -203,8 +203,7 @@ const rw: Record<string, string> = {
   'auth.collector': 'Ukusanya ibikoresho', 'auth.business': 'Ubucuruzi', 'auth.designer': 'Umuhanga mu myambaro',
   'auth.logistics': 'Utwara ibintu', 'auth.businessName': 'Izina ry\'ubucuruzi', 'auth.city': 'Umujyi',
   'auth.forgot': 'Wibagiwe ijambo banga?', 'auth.noAccount': 'Nta konti ufite?', 'auth.haveAccount': 'Usanzwe ufite konti?',
-  'auth.demoTitle': 'Konti z\'igerageza', 'auth.demoNote': 'Izi konti zagenewe kwerekana. Inyandiko zose zazo zanditswe nk\'icyitegererezo.',
-  'auth.passwordHint': 'Nibura inyuguti 8.', 'auth.country': 'Igihugu', 'auth.language': 'Ururimi wifuza',
+  'auth.passwordHint': 'Nibura inyuguti 8.', 'auth.country': 'Igihugu', 'auth.language': 'Ururimi wifuza', 'common.language': 'Ururimi', 'common.mtNote': 'Ingingo ndende zihindurwa n\'imashini.',
   'auth.terms': 'Ufungura konti wemera amabwiriza n\'politiki y\'ibanga.',
   'biz.overview': 'Incamake', 'biz.listings': 'Ibicuruzwa', 'biz.inventory': 'Ububiko', 'biz.sales': 'Ibyagurishijwe',
   'biz.purchases': 'Ibyaguzwe', 'biz.expenses': 'Ibikoreshejwe', 'biz.suppliers': 'Abatanga ibikoresho', 'biz.analytics': 'Isesengura',
@@ -263,7 +262,7 @@ const rw: Record<string, string> = {
   'footer.privacy': 'Itangazo ry’ibanga',
   'footer.tagline': 'Urubuga rw’ubukungu buzira umuze rwubakiwe mu Rwanda: ibikoresho, ibicuruzwa, imyenda, gutwara ibintu n’amakuru y’isoko mu buryo bumwe buhujwe.',
   'footer.rights': 'Uburenganzira bwose burafitwe.',
-  'footer.pilot': 'Igerageza · inyandiko z’urugero ziramenyekana',
+  'footer.pilot': 'Igerageza · u Rwanda',
   'footer.cookies': 'Cookies',
   'div.marketplace': 'Gura kandi ugurishe ibikoresho n’ibicuruzwa bishya bikoreshejwe.',
   'div.fashion': 'Imyenda y’ubuzima buzira umuze, abategura imyenda n’ubucuruzi bw’ibitambaro.',
@@ -329,8 +328,7 @@ const fr: Record<string, string> = {
   'auth.collector': 'Collecteur de matériaux', 'auth.business': 'Entreprise', 'auth.designer': 'Créateur de mode',
   'auth.logistics': 'Transporteur', 'auth.businessName': 'Nom de l\'entreprise', 'auth.city': 'Ville',
   'auth.forgot': 'Mot de passe oublié ?', 'auth.noAccount': 'Pas encore de compte ?', 'auth.haveAccount': 'Vous avez déjà un compte ?',
-  'auth.demoTitle': 'Comptes de démonstration', 'auth.demoNote': 'Ces comptes sont fournis pour l\'évaluation. Leurs enregistrements sont marqués comme exemples.',
-  'auth.passwordHint': 'Au moins 8 caractères.', 'auth.country': 'Pays', 'auth.language': 'Langue préférée',
+  'auth.passwordHint': 'Au moins 8 caractères.', 'auth.country': 'Pays', 'auth.language': 'Langue préférée', 'common.language': 'Langue', 'common.mtNote': 'Les textes longs sont traduits automatiquement.',
   'auth.terms': 'En créant un compte, vous acceptez les conditions d\'utilisation et la politique de confidentialité.',
   'biz.overview': 'Aperçu', 'biz.listings': 'Annonces', 'biz.inventory': 'Stock', 'biz.sales': 'Ventes',
   'biz.purchases': 'Achats', 'biz.expenses': 'Dépenses', 'biz.suppliers': 'Fournisseurs', 'biz.analytics': 'Analyses',
@@ -388,7 +386,7 @@ const fr: Record<string, string> = {
   'footer.privacy': 'Avis de confidentialité',
   'footer.tagline': 'Une plateforme d’économie circulaire construite au Rwanda : matériaux, produits, mode, logistique et données de marché dans un seul système connecté.',
   'footer.rights': 'Tous droits réservés.',
-  'footer.pilot': 'Déploiement pilote · les enregistrements de démonstration sont signalés',
+  'footer.pilot': 'Déploiement pilote · Rwanda',
   'footer.cookies': 'Cookies',
   'div.marketplace': 'Achetez et vendez des matériaux et des produits recyclés.',
   'div.fashion': 'Mode circulaire, créateurs et échange de textiles.',
@@ -454,8 +452,8 @@ const sw: Record<string, string> = {
   'auth.collector': 'Mkusanyaji wa malighafi', 'auth.business': 'Biashara', 'auth.designer': 'Mbunifu wa mavazi',
   'auth.logistics': 'Msafirishaji', 'auth.businessName': 'Jina la biashara', 'auth.city': 'Mji',
   'auth.forgot': 'Umesahau nenosiri?', 'auth.noAccount': 'Huna akaunti?', 'auth.haveAccount': 'Una akaunti tayari?',
-  'auth.demoTitle': 'Akaunti za maonyesho', 'auth.demoNote': 'Akaunti hizi zimewekwa kwa ukaguzi. Rekodi zao zimewekwa alama ya sampuli.',
-  'auth.passwordHint': 'Angalau herufi 8.', 'auth.country': 'Nchi', 'auth.language': 'Lugha unayopendelea',
+ 
+  'auth.passwordHint': 'Angalau herufi 8.', 'auth.country': 'Nchi', 'auth.language': 'Lugha unayopendelea', 'common.language': 'Lugha', 'common.mtNote': 'Maandishi marefu hutafsiriwa na mashine.',
   'auth.terms': 'Kwa kufungua akaunti unakubali masharti na sera ya faragha.',
   'biz.overview': 'Muhtasari', 'biz.listings': 'Matangazo', 'biz.inventory': 'Bidhaa zilizopo', 'biz.sales': 'Mauzo',
   'biz.purchases': 'Ununuzi', 'biz.expenses': 'Matumizi', 'biz.suppliers': 'Wasambazaji', 'biz.analytics': 'Uchambuzi',
@@ -513,7 +511,7 @@ const sw: Record<string, string> = {
   'footer.privacy': 'Taarifa ya faragha',
   'footer.tagline': 'Jukwaa la uchumi wa mzunguko lililojengwa Rwanda: malighafi, bidhaa, mitindo, usafirishaji na takwimu za soko katika mfumo mmoja uliounganishwa.',
   'footer.rights': 'Haki zote zimehifadhiwa.',
-  'footer.pilot': 'Utoaji wa majaribio · rekodi za maonyesho zimewekwa alama',
+  'footer.pilot': 'Utoaji wa majaribio · Rwanda',
   'footer.cookies': 'Cookies',
   'div.marketplace': 'Nunua na uza malighafi na bidhaa zilizorejelezwa.',
   'div.fashion': 'Mitindo ya mzunguko, wabunifu na ubadilishanaji wa vitambaa.',
@@ -578,8 +576,8 @@ const ar: Record<string, string> = {
   'auth.collector': 'جامع مواد', 'auth.business': 'شركة', 'auth.designer': 'مصمم أزياء',
   'auth.logistics': 'مزوّد خدمات لوجستية', 'auth.businessName': 'اسم الشركة', 'auth.city': 'المدينة',
   'auth.forgot': 'نسيت كلمة المرور؟', 'auth.noAccount': 'ليس لديك حساب؟', 'auth.haveAccount': 'لديك حساب بالفعل؟',
-  'auth.demoTitle': 'حسابات تجريبية', 'auth.demoNote': 'هذه الحسابات مخصصة للمراجعة. سجلاتها موسومة كعينات.',
-  'auth.passwordHint': '8 أحرف على الأقل.', 'auth.country': 'البلد', 'auth.language': 'اللغة المفضلة',
+ 
+  'auth.passwordHint': '8 أحرف على الأقل.', 'auth.country': 'البلد', 'auth.language': 'اللغة المفضلة', 'common.language': 'اللغة', 'common.mtNote': 'تتم ترجمة النصوص الطويلة آليًا.',
   'auth.terms': 'بإنشاء حساب فإنك تقبل شروط الاستخدام وإشعار الخصوصية.',
   'biz.overview': 'نظرة عامة', 'biz.listings': 'الإعلانات', 'biz.inventory': 'المخزون', 'biz.sales': 'المبيعات',
   'biz.purchases': 'المشتريات', 'biz.expenses': 'المصروفات', 'biz.suppliers': 'الموردون', 'biz.analytics': 'التحليلات',
@@ -636,7 +634,7 @@ const ar: Record<string, string> = {
   'footer.privacy': 'إشعار الخصوصية',
   'footer.tagline': 'منصة للاقتصاد الدائري بُنيت في رواندا: المواد والمنتجات والأزياء والخدمات اللوجستية وبيانات السوق في نظام واحد متصل.',
   'footer.rights': 'جميع الحقوق محفوظة.',
-  'footer.pilot': 'نشر تجريبي · السجلات التجريبية موسومة',
+  'footer.pilot': 'نشر تجريبي · رواندا',
   'footer.cookies': 'ملفات تعريف الارتباط',
   'div.marketplace': 'اشترِ وبِع المواد والمنتجات المعاد تدويرها.',
   'div.fashion': 'الأزياء الدائرية والمصممون وتبادل المنسوجات.',
@@ -659,6 +657,20 @@ const CATEGORY_KEYS = new Set([
   'furniture', 'decor', 'household', 'packaging', 'accessories', 'upcycled',
   'recycled-fashion', 'second-hand', 'e-waste',
 ]);
+
+/**
+ * Every string the reviewed catalogue already renders for a language. The
+ * whole-page translator skips these, so a French sentence is never fed back
+ * through French translation and paraphrased into something else.
+ */
+export function localisedStrings(lang: Lang): Set<string> {
+  const values = new Set<string>();
+  for (const value of Object.values(DICTIONARIES[lang] || {})) {
+    const text = value.trim();
+    if (text) values.add(text);
+  }
+  return values;
+}
 
 export function categoryLabel(slug: string | null | undefined, fallback: string, t: (key: string) => string): string {
   if (!slug || !CATEGORY_KEYS.has(slug)) return fallback;

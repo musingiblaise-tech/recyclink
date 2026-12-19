@@ -61,9 +61,9 @@ Demo accounts (password `Sukura2026!`): `admin@sukura.rw`, `demo@sukura.rw`, `ow
 
 ## Known gaps (do not claim these are done)
 
-- Marketing copy on the home page beyond the division cards is English-only; listing titles,
-  descriptions, condition/quality values and province names stay in the seller's language by design
-  (they are data, not chrome). Category labels, navigation, footer and marketplace filters are translated.
+- Listing titles, descriptions, condition/quality values and province names stay in the seller's
+  language by design (they are data, not chrome). Chrome and marketing copy are translated; see
+  "Translation" below for how far each layer goes.
 - AI features fall back to a local rules engine. Set `AI_LLM_CHAIN` (or `AI_LLM_ENDPOINT` + `AI_LLM_KEY`)
   to route the assistant through an OpenAI-compatible model; `/api/ai/status` reports the chain and
   which provider answered, and an unreachable model falls back with a note.
@@ -89,3 +89,47 @@ Demo accounts (password `Sukura2026!`): `admin@sukura.rw`, `demo@sukura.rw`, `ow
   must answer 401 before it touches `plan.user_id`, or an anonymous request throws.
 - The Transform nav item is `wideOnly`: the header hides it below `xl` because eight top-level items
   overflow at 1024px. It stays reachable from the More menu and the mobile sheet.
+
+## Accounts (no seeded people)
+
+- `server/seed.js` seeds reference data only: 14 transform pathways, the category tree, settings.
+  It creates no users, businesses or listings and says so when it finishes.
+- `server/seed-demo.js` is the optional sample catalogue (`npm run seed:demo`), every row flagged
+  `is_demo = 1`. `npm run reset:demo` gives you that world; `npm run reset` gives you a clean one.
+- A clean database has no way to sign in. `/setup` (`server/routes/setup.js`, `POST /api/setup`) creates
+  the first administrator and refuses with 409 once any account exists. `/api/setup/status` drives the
+  hint on the sign-in page.
+- `DELETE /api/admin/demo-data` purges by the `is_demo` flag, not by a hardcoded email list.
+
+## Translation
+
+Two layers, and they must not fight each other:
+
+1. `src/lib/i18n.tsx` is the reviewed catalogue — navigation, forms, buttons, validation, the labels
+   that sit on every screen. Five dictionaries (en/rw/fr/sw/ar), flat keys, 1:1 across languages.
+   `t('key')` reads from it, and `document.dir` flips to rtl for Arabic.
+2. `src/lib/autoTranslate.tsx` is mounted once in `main.tsx`. For any language but English it walks the
+   DOM, sends unseen strings to `POST /api/i18n/translate`, and writes the answer into the text node.
+   The server (`server/routes/i18n.js`, table `ui_translations`) translates each phrase once per
+   language with the configured model, then serves it from the table. Failures leave English in place.
+
+Rules that keep it correct:
+
+- The bridge skips anything the catalogue already renders (`localisedStrings(lang)`) and any Arabic
+  text when the language is Arabic. Without that guard, French chrome gets re-translated into French
+  and drifts ("Innovez" became "Innovuez").
+- Every node it touches is recorded with its English original, and cleanup only restores nodes whose
+  current value is still the translation it wrote — React may have already re-rendered them.
+- A phrase the model returns unchanged is added to `attempted`; otherwise the observer re-queues it
+  forever and the page never reaches network idle.
+- Mark anything that must stay verbatim with `data-no-translate`. `input`, `textarea`, `code`, `pre`
+  and `svg` are skipped by selector.
+- New UI text does not have to be added to five dictionaries to appear translated, but anything in the
+  catalogue is reviewed and should stay there: put navigation, buttons and error messages in the
+  catalogue, long page copy can rely on the bridge.
+
+## Brand
+
+`src/components/Brand.tsx` holds the mark: a hand brush sweeping with two droplets, drawn as four
+shapes inside a green disc so it survives at 16px. `public/favicon.svg` is the same geometry — change
+both together.

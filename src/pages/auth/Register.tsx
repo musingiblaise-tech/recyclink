@@ -98,23 +98,23 @@ export default function Register() {
               </div>
             </Field>
 
-            <Field label={t('auth.name')} error={errors.name} required>
-              <input value={form.name} onChange={(e) => set('name', e.target.value)} className="input" autoComplete="name" required aria-invalid={!!errors.name} />
+            <Field label={t('auth.name')} htmlFor="reg-name" error={errors.name} required>
+              <input id="reg-name" value={form.name} onChange={(e) => set('name', e.target.value)} className="input" autoComplete="name" required aria-invalid={!!errors.name} />
             </Field>
-            <Field label={t('common.email')} error={errors.email} required>
-              <input type="email" value={form.email} onChange={(e) => set('email', e.target.value)} className="input" autoComplete="email" required aria-invalid={!!errors.email} />
+            <Field label={t('common.email')} htmlFor="reg-email" error={errors.email} required>
+              <input id="reg-email" type="email" value={form.email} onChange={(e) => set('email', e.target.value)} className="input" autoComplete="email" required aria-invalid={!!errors.email} />
             </Field>
-            <Field label={t('common.password')} error={errors.password} hint={t('auth.passwordHint')} required>
-              <input type="password" value={form.password} onChange={(e) => set('password', e.target.value)} className="input" autoComplete="new-password" minLength={8} required aria-invalid={!!errors.password} />
+            <Field label={t('common.password')} htmlFor="reg-password" error={errors.password} hint={t('auth.passwordHint')} required>
+              <input id="reg-password" type="password" value={form.password} onChange={(e) => set('password', e.target.value)} className="input" autoComplete="new-password" minLength={8} required aria-invalid={!!errors.password} />
             </Field>
 
             {needsBusiness && (
               <div className="grid gap-3 sm:grid-cols-2">
-                <Field label={t('auth.businessName')} error={errors.businessName} required>
-                  <input value={form.businessName} onChange={(e) => set('businessName', e.target.value)} className="input" required aria-invalid={!!errors.businessName} />
+                <Field label={t('auth.businessName')} htmlFor="reg-business" error={errors.businessName} required>
+                  <input id="reg-business" value={form.businessName} onChange={(e) => set('businessName', e.target.value)} className="input" required aria-invalid={!!errors.businessName} />
                 </Field>
-                <Field label={t('auth.city')}>
-                  <input value={form.city} onChange={(e) => set('city', e.target.value)} className="input" />
+                <Field label={t('auth.city')} htmlFor="reg-city">
+                  <input id="reg-city" value={form.city} onChange={(e) => set('city', e.target.value)} className="input" />
                 </Field>
               </div>
             )}
