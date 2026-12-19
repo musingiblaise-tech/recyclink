@@ -135,6 +135,12 @@ export function rateLimit(key, max, windowMs) {
   return entry.count <= max;
 }
 
+// A correct password clears the attempt counter so ordinary sign-ins (new
+// device, cleared cookies) never lock a legitimate user out.
+export function clearRateLimit(key) {
+  buckets.delete(key);
+}
+
 export function sweepSessions() {
   run('DELETE FROM sessions WHERE expires_at < ?', nowIso());
 }

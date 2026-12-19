@@ -168,7 +168,7 @@ export function Header() {
 
       <div className={`sticky top-0 z-50 border-b bg-white transition-shadow ${scrolled ? 'border-line shadow-[0_6px_20px_-16px_rgba(12,42,32,0.5)]' : 'border-transparent'}`}>
         <div className="container-page flex h-[72px] items-center justify-between gap-4">
-          <Logo />
+          <Logo responsive />
 
           <div ref={navRef} className="hidden items-center gap-0.5 lg:flex">
             {nav.map((item) => (

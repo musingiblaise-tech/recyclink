@@ -164,7 +164,7 @@ export default function FashionHome() {
             </p>
             <Link to="/marketplace?category=textiles" className="btn btn-outline btn-sm mt-5">Browse textile listings</Link>
           </div>
-          <div className="divide-y divide-line-2 rounded-[6px] border border-line-2 bg-white">
+          <div className="min-w-0 divide-y divide-line-2 rounded-[6px] border border-line-2 bg-white">
             {data.textile.map((item) => (
               <Link key={item.id} to={`/listings/${item.publicId}`} className="flex items-center gap-3 px-4 py-3 hover:bg-[#faf9f4]">
                 <img src={item.images[0]} alt="" className="h-12 w-12 rounded-[3px] object-cover" />

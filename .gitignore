@@ -8,3 +8,5 @@ server/data/*.db-journal
 .env.*
 .DS_Store
 .agent_tmp/
+server/data/*.db-shm
+server/data/*.db-wal

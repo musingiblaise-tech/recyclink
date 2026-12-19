@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { cloneElement, isValidElement, useEffect, useId, useRef, type ReactElement, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, ChevronLeft, ChevronRight, Inbox, Star, X } from 'lucide-react';
 import { initials } from '../lib/format';
@@ -167,13 +167,28 @@ export function Modal({
 export function Field({
   label, htmlFor, error, hint, required, children, className = '',
 }: { label: string; htmlFor?: string; error?: string; hint?: string; required?: boolean; children: ReactNode; className?: string }) {
+  const autoId = useId();
+  const id = htmlFor ?? autoId;
+  const noteId = `${id}-note`;
+  const note = error ?? hint;
+
+  // Bind the label to the control so clicking it focuses the input and screen
+  // readers announce the field name.
+  const control =
+    !htmlFor && isValidElement(children)
+      ? cloneElement(children as ReactElement<{ id?: string; 'aria-describedby'?: string }>, {
+          id,
+          ...(note ? { 'aria-describedby': noteId } : {}),
+        })
+      : children;
+
   return (
     <div className={className}>
-      <label className="label" htmlFor={htmlFor}>
+      <label className="label" htmlFor={id}>
         {label} {required && <span className="text-[#b3261e]">*</span>}
       </label>
-      {children}
-      {error ? <p className="error-text">{error}</p> : hint ? <p className="hint">{hint}</p> : null}
+      {control}
+      {note ? <p id={noteId} className={error ? 'error-text' : 'hint'}>{note}</p> : null}
     </div>
   );
 }

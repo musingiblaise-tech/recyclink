@@ -51,7 +51,6 @@ export default function Home() {
           src="/img/hero-rwanda.jpg"
           alt="Green hills and settlements in Rwanda"
           className="absolute inset-0 h-full w-full object-cover object-[60%_45%]"
-          fetchPriority="high"
         />
         <div className="absolute inset-0 bg-gradient-to-r from-forest-950/96 via-forest-950/78 to-forest-950/20" />
         <div className="absolute inset-0 bg-gradient-to-t from-forest-950/80 via-forest-950/10 to-forest-950/30" />

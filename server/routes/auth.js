@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { get, run, nowIso } from '../lib/db.js';
 import {
   hashPassword, verifyPassword, createSession, sessionCookie, clearCookie,
-  currentUser, publicUser, requireAuth, rateLimit,
+  currentUser, publicUser, requireAuth, rateLimit, clearRateLimit,
 } from '../lib/auth.js';
 import { uid, slugify, str, emailOk, audit } from '../lib/util.js';
 
@@ -62,7 +62,8 @@ router.post('/register', (req, res) => {
 router.post('/login', (req, res) => {
   const email = str(req.body.email, 160).toLowerCase();
   const password = String(req.body.password || '');
-  if (!rateLimit(`login:${req.ip}:${email}`, 8, 900_000)) {
+  const limitKey = `login:${req.ip}:${email}`;
+  if (!rateLimit(limitKey, 8, 900_000)) {
     return res.status(429).json({ error: 'Too many sign-in attempts. Wait a few minutes and try again.' });
   }
   const user = get('SELECT * FROM users WHERE email = ?', email);
@@ -72,6 +73,7 @@ router.post('/login', (req, res) => {
   if (user.status !== 'active') {
     return res.status(403).json({ error: 'This account is suspended. Contact support for help.' });
   }
+  clearRateLimit(limitKey);
   const { token, expires } = createSession(user.id);
   res.setHeader('Set-Cookie', sessionCookie(token, expires));
   audit(user.id, 'user.login', 'user', user.id, null, req.ip);

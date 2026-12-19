@@ -18,12 +18,12 @@ export function LogoMark({ size = 34 }: { size?: number }) {
   );
 }
 
-export function Logo({ light = false, compact = false }: { light?: boolean; compact?: boolean }) {
+export function Logo({ light = false, compact = false, responsive = false }: { light?: boolean; compact?: boolean; responsive?: boolean }) {
   return (
     <Link to="/" className="inline-flex items-center gap-2.5" aria-label="SUKURA home">
       <LogoMark size={compact ? 30 : 34} />
       <span
-        className={`font-display font-extrabold tracking-[0.14em] ${light ? 'text-white' : 'text-ink'}`}
+        className={`font-display font-extrabold tracking-[0.14em] ${light ? 'text-white' : 'text-ink'} ${responsive ? 'max-[380px]:hidden' : ''}`}
         style={{ fontSize: compact ? 19 : 22 }}
       >
         SUKURA

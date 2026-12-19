@@ -31,6 +31,21 @@ Demo accounts (password `Sukura2026!`): `admin@sukura.rw`, `demo@sukura.rw`, `ow
 - Money and weights go through `money()`, `num()`, `weight()` so formatting stays consistent.
 - Every list/table needs a loading, empty and error state; empty states say what to do next.
 
+## Pitfalls already paid for
+
+- Vite must not watch `server/` — the API rewrites SQLite WAL files on every listing/reel view and
+  each write triggered a full page reload, which wrote another view. `server.watch.ignored` in
+  `vite.config.ts` prevents the loop. Keep that entry when touching the config.
+- Grid and flex children size to `min-content` by default, so a wide table stretched the whole page
+  instead of scrolling inside its card. `main, section, article { min-width: 0 }` in `src/index.css`
+  plus `min-w-0` on remaining grid children keeps 320px layouts inside the viewport.
+- `Field` in `src/components/ui.tsx` binds its label to the child control with `useId`. Do not pass a
+  bare input without going through `Field`, or the label stops being clickable and screen readers
+  lose the field name.
+- The sign-in limiter only counts failures: a successful password clears the bucket. Do not move the
+  check after the password comparison without also keeping that reset.
+- `server/data/*.db*` is generated; `npm run reset` rebuilds it. Never commit the database or its WAL.
+
 ## Known gaps (do not claim these are done)
 
 - Marketing copy on the home page beyond the division cards is English-only; listing titles,

@@ -72,6 +72,9 @@
   input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
   input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
   [dir="rtl"] .flip-x { transform: scaleX(-1); }
+  /* Grid and flex items size to min-content by default, so a wide table can
+     stretch the whole page instead of scrolling inside its own card. */
+  main, section, article { min-width: 0; }
 }
 
 @layer components {

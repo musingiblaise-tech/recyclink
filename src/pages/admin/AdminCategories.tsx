@@ -39,7 +39,7 @@ export default function AdminCategories() {
   return (
     <AdminPage title="Categories" sub="Categories drive listing units, marketplace filters and reporting. Deactivating hides a category without deleting its listings.">
       <div className="grid gap-4 lg:grid-cols-[1fr_300px]">
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           {!rows ? <LoadingBlock /> : groups.map((group) => {
             const list = rows.filter((r) => r.division === group);
             if (!list.length) return null;
