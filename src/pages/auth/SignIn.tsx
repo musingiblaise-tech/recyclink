@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Eye, EyeOff, KeyRound, Leaf, LogIn } from 'lucide-react';
 import { api, ApiError } from '../../lib/api';
@@ -33,6 +33,12 @@ export default function SignIn() {
   const [resetToken, setResetToken] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [notice, setNotice] = useState<string | null>(null);
+
+  // A reset link from the email lands here as /signin?reset=<token>.
+  useEffect(() => {
+    const token = params.get('reset');
+    if (token) { setResetToken(token); setMode('reset'); }
+  }, [params]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -130,20 +136,22 @@ export default function SignIn() {
               <Field label={t('common.email')} required>
                 <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="input" required />
               </Field>
-              <button type="submit" className="btn btn-primary w-full" disabled={busy}>{busy ? <Spinner size={14} /> : <KeyRound size={15} />} Create reset token</button>
+              <button type="submit" className="btn btn-primary w-full" disabled={busy}>{busy ? <Spinner size={14} /> : <KeyRound size={15} />} Send reset link</button>
+              <button type="button" onClick={() => { setMode('reset'); setError(null); }} className="text-[11.5px] font-medium text-brand-700 hover:underline">I already have a link</button>
               <button type="button" onClick={() => { setMode('signin'); setError(null); }} className="btn btn-quiet w-full">Back to sign in</button>
             </form>
           )}
 
           {mode === 'reset' && (
             <form onSubmit={completeReset} className="mt-6 space-y-4">
-              <Field label="Reset token" required>
-                <input value={resetToken} onChange={(e) => setResetToken(e.target.value)} className="input font-mono text-[11.5px]" required />
+              <Field label="Reset link or token" hint="Open the link from the email, or paste the token it contains." required>
+                <input value={resetToken} onChange={(e) => setResetToken(e.target.value.replace(/^.*reset=/, ''))} className="input font-mono text-[11.5px]" required />
               </Field>
               <Field label="New password" hint={t('auth.passwordHint')} required>
                 <input type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className="input" minLength={8} required />
               </Field>
               <button type="submit" className="btn btn-primary w-full" disabled={busy}>{busy ? <Spinner size={14} /> : 'Update password'}</button>
+              <button type="button" onClick={() => { setMode('signin'); setError(null); setNotice(null); }} className="btn btn-quiet w-full">Back to sign in</button>
             </form>
           )}
 

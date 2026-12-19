@@ -7,9 +7,38 @@ import { computeImpact } from '../lib/impact.js';
 const router = Router();
 
 const VISION_MODEL = 'sukura-colour-texture-v1';
-const LLM_ENDPOINT = process.env.AI_LLM_ENDPOINT || '';
-const LLM_KEY = process.env.AI_LLM_KEY || '';
-const TRANSLATE_PROVIDER = process.env.TRANSLATE_PROVIDER || 'mymemory';
+// Read at call time so a .env loaded at boot is honoured.
+const llmEndpoint = () => process.env.AI_LLM_ENDPOINT || '';
+const llmConfigured = () => Boolean(process.env.AI_LLM_ENDPOINT && process.env.AI_LLM_KEY);
+const translateProvider = () => process.env.TRANSLATE_PROVIDER || 'mymemory';
+
+const ASSISTANT_SYSTEM = [
+  'You are the SUKURA assistant for a circular-economy marketplace in Rwanda.',
+  'Answer only from the records supplied. Never invent prices, quantities or statistics.',
+  'If the records are insufficient, say so plainly and name what is missing.',
+  'Reply in the language of the question, in at most 120 words, without markdown headings.',
+].join(' ');
+
+// OpenAI-compatible chat completion. Any provider that speaks this shape works
+// (OpenAI, Groq, OpenRouter, Mistral, a local Ollama or vLLM).
+async function askModel(question, grounding) {
+  const res = await fetch(llmEndpoint(), {
+    method: 'POST',
+    headers: { authorization: `Bearer ${process.env.AI_LLM_KEY}`, 'content-type': 'application/json' },
+    body: JSON.stringify({
+      model: process.env.AI_LLM_MODEL || 'gpt-4o-mini',
+      temperature: 0.2,
+      messages: [
+        { role: 'system', content: ASSISTANT_SYSTEM },
+        { role: 'user', content: `Question: ${question}\n\nRecords:\n${grounding}` },
+      ],
+    }),
+    signal: AbortSignal.timeout(12000),
+  });
+  if (!res.ok) throw new Error(`model responded ${res.status}`);
+  const payload = await res.json();
+  return payload?.choices?.[0]?.message?.content?.trim() || null;
+}
 
 const SUBTYPES = {
   plastics: ['PET', 'HDPE', 'LDPE', 'PP', 'PVC', 'PS', 'Mixed plastics'],
@@ -109,8 +138,8 @@ router.get('/status', (_req, res) => {
   res.json({
     providers: {
       vision: { id: VISION_MODEL, label: 'On-device colour and texture analysis', external: false, configured: true },
-      languageModel: { id: LLM_ENDPOINT ? 'external-llm' : 'sukura-rules', configured: !!LLM_ENDPOINT, note: LLM_ENDPOINT ? 'External model connected.' : 'No external language model is configured. The assistant answers from your account data with deterministic rules.' },
-      translation: { id: TRANSLATE_PROVIDER, configured: true, note: 'MyMemory public translation API with a material glossary fallback.' },
+      languageModel: { id: llmConfigured() ? 'external-llm' : 'sukura-rules', configured: llmConfigured(), note: llmConfigured() ? 'External model connected.' : 'No external language model is configured. The assistant answers from your account data with deterministic rules.' },
+      translation: { id: translateProvider(), configured: true, note: 'MyMemory public translation API with a material glossary fallback.' },
     },
     limitations: [
       'Material identification is a visual heuristic, not a laboratory test or a trained material classifier.',
@@ -326,7 +355,7 @@ function citationsFor(user, businessId) {
   return citations;
 }
 
-router.post('/assistant', requireAuth, (req, res) => {
+router.post('/assistant', requireAuth, async (req, res) => {
   const user = currentUser(req);
   const question = str(req.body.question, 600);
   const businessId = int(req.body.businessId) || null;
@@ -400,18 +429,27 @@ router.post('/assistant', requireAuth, (req, res) => {
     answer = 'I can work with your own records: inventory levels, listing performance, offers, pricing evidence, suppliers and impact. Try asking "which inventory is running low", "which listings get the fewest views", or "what do we actually record for cardboard prices".';
   }
 
-  run('INSERT INTO ai_requests (user_id, kind, input_summary, output_json, provider, created_at) VALUES (?, ?, ?, ?, ?, ?)',
-    user.id, 'assistant', question.slice(0, 200), JSON.stringify({ answer }), LLM_ENDPOINT ? 'external-llm' : 'sukura-rules', nowIso());
+  let provider = 'sukura-rules';
+  let note = 'Answered from your authorised records with a deterministic rules engine. No external model is configured on this deployment.';
 
-  res.json({
-    answer,
-    citations,
-    data,
-    provider: LLM_ENDPOINT ? 'external-llm' : 'sukura-rules',
-    note: LLM_ENDPOINT
-      ? 'Answered by the configured external model using your authorised records.'
-      : 'Answered from your authorised records with a deterministic rules engine. No external model is configured on this deployment.',
-  });
+  if (llmConfigured()) {
+    try {
+      const grounding = JSON.stringify({ draft: answer, records: data, sources: citations }).slice(0, 4000);
+      const reply = await askModel(question, grounding);
+      if (reply) {
+        answer = reply;
+        provider = 'external-llm';
+        note = 'Answered by the configured model using your authorised records as its only context.';
+      }
+    } catch (err) {
+      note = `The configured model did not answer (${err.message}), so this reply comes from the local rules engine.`;
+    }
+  }
+
+  run('INSERT INTO ai_requests (user_id, kind, input_summary, output_json, provider, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+    user.id, 'assistant', question.slice(0, 200), JSON.stringify({ answer }), provider, nowIso());
+
+  res.json({ answer, citations, data, provider, note });
 });
 
 const GLOSSARY = {
@@ -432,7 +470,7 @@ router.post('/translate', async (req, res) => {
   if (!text) return res.status(400).json({ error: 'Enter text to translate.' });
   if (from === to) return res.json({ translation: text, provider: 'none', note: 'Source and target language are the same.' });
 
-  if (TRANSLATE_PROVIDER === 'mymemory' && to !== 'rw' && from !== 'rw') {
+  if (translateProvider() === 'mymemory' && to !== 'rw' && from !== 'rw') {
     try {
       const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text.slice(0, 450))}&langpair=${from}|${to}`;
       const r = await fetch(url, { signal: AbortSignal.timeout(8000) });

@@ -30,7 +30,8 @@ export default function Messages() {
   const [thread, setThread] = useState<Thread['conversation'] | null>(null);
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
-  const endRef = useRef<HTMLDivElement>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
+  const atBottom = useRef(true);
 
   useEffect(() => {
     api<{ conversations: Conversation[] }>('/conversations')
@@ -41,13 +42,37 @@ export default function Messages() {
       .catch(() => setList([]));
   }, []);
 
-  const loadThread = (id: string) => {
-    setThread(null);
-    api<Thread>(`/conversations/${id}`).then((res) => setThread(res.conversation)).catch(() => setThread(null));
+  const loadThread = (id: string, silent = false) => {
+    if (!silent) setThread(null);
+    api<Thread>(`/conversations/${id}`)
+      .then((res) => setThread(res.conversation))
+      .catch(() => { if (!silent) setThread(null); });
   };
   useEffect(() => { if (publicId) loadThread(publicId); }, [publicId]);
 
-  useEffect(() => { endRef.current?.scrollIntoView({ block: 'end' }); }, [thread?.messages.length]);
+  // Poll while the tab is visible so replies from the other side appear without
+  // a reload. Silent refreshes keep the thread on screen instead of blanking it.
+  useEffect(() => {
+    const refresh = () => {
+      if (document.visibilityState !== 'visible') return;
+      api<{ conversations: Conversation[] }>('/conversations')
+        .then((res) => setList(res.conversations))
+        .catch(() => {});
+      if (!publicId) return;
+      api<Thread>(`/conversations/${publicId}`)
+        .then((res) => setThread((prev) => (prev && prev.messages.length === res.conversation.messages.length ? prev : res.conversation)))
+        .catch(() => {});
+    };
+    const id = window.setInterval(refresh, 7000);
+    document.addEventListener('visibilitychange', refresh);
+    return () => { window.clearInterval(id); document.removeEventListener('visibilitychange', refresh); };
+  }, [publicId]);
+
+  // Follow new messages only when the reader is already at the bottom.
+  useEffect(() => {
+    const box = boxRef.current;
+    if (box && atBottom.current) box.scrollTop = box.scrollHeight;
+  }, [thread?.messages.length]);
 
   const send = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -56,7 +81,7 @@ export default function Messages() {
     try {
       await api(`/conversations/${publicId}/messages`, { method: 'POST', body: { body: text.trim() } });
       setText('');
-      loadThread(publicId);
+      loadThread(publicId, true);
       api<{ conversations: Conversation[] }>('/conversations').then((res) => setList(res.conversations)).catch(() => {});
     } catch (err: any) { push(err.message, 'error'); } finally { setSending(false); }
   };
@@ -112,7 +137,15 @@ export default function Messages() {
                   )}
                 </div>
 
-                <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4" style={{ maxHeight: 460 }}>
+                <div
+                  ref={boxRef}
+                  onScroll={(e) => {
+                    const box = e.currentTarget;
+                    atBottom.current = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
+                  }}
+                  className="flex-1 space-y-3 overflow-y-auto px-4 py-4"
+                  style={{ maxHeight: 460 }}
+                >
                   {thread.messages.map((m) => {
                     const mine = m.senderId === user?.id;
                     return (
@@ -124,7 +157,6 @@ export default function Messages() {
                       </div>
                     );
                   })}
-                  <div ref={endRef} />
                 </div>
 
                 <form onSubmit={send} className="flex items-center gap-2 border-t border-line px-3 py-2.5">

@@ -8,18 +8,19 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const uploadsDir = path.join(__dirname, '..', 'uploads');
 fs.mkdirSync(uploadsDir, { recursive: true });
 
+const ALLOWED = new Map([
+  ['image/jpeg', '.jpg'], ['image/png', '.png'], ['image/webp', '.webp'], ['image/avif', '.avif'],
+  ['video/mp4', '.mp4'], ['video/webm', '.webm'], ['video/quicktime', '.mov'],
+]);
+
 const storage = multer.diskStorage({
   destination: (_req, _file, cb) => cb(null, uploadsDir),
+  // The extension comes from the declared type, never from the client filename,
+  // so an upload named page.html can never be served back as HTML.
   filename: (_req, file, cb) => {
-    const ext = path.extname(file.originalname || '').toLowerCase().slice(0, 8) || '.bin';
-    cb(null, `${Date.now()}-${uid()}${ext}`);
+    cb(null, `${Date.now()}-${uid()}${ALLOWED.get(file.mimetype) || '.bin'}`);
   },
 });
-
-const ALLOWED = new Set([
-  'image/jpeg', 'image/png', 'image/webp', 'image/avif',
-  'video/mp4', 'video/webm', 'video/quicktime',
-]);
 
 export const upload = multer({
   storage,

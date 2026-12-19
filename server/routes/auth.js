@@ -5,6 +5,7 @@ import {
   currentUser, publicUser, requireAuth, rateLimit, clearRateLimit,
 } from '../lib/auth.js';
 import { uid, slugify, str, emailOk, audit } from '../lib/util.js';
+import { sendMail, mailConfigured } from '../lib/mail.js';
 
 const router = Router();
 
@@ -134,22 +135,38 @@ router.post('/change-password', requireAuth, (req, res) => {
   res.json({ ok: true });
 });
 
-router.post('/forgot-password', (req, res) => {
+router.post('/forgot-password', async (req, res) => {
   const email = str(req.body.email, 160).toLowerCase();
   if (!rateLimit(`reset:${req.ip}`, 5, 900_000)) return res.status(429).json({ error: 'Too many requests. Try again later.' });
-  const user = get('SELECT id FROM users WHERE email = ?', email);
-  if (!user) return res.json({ ok: true, message: 'If the address is registered, a reset link has been created.' });
+  const generic = { ok: true, message: 'If that address is registered, a reset link is on its way. It expires in one hour.' };
+  const user = get('SELECT id, name FROM users WHERE email = ?', email);
+  if (!user) return res.json(generic);
+
   const token = uid('rst_');
   run('INSERT INTO password_resets (token, user_id, expires_at) VALUES (?, ?, ?)',
     token, user.id, new Date(Date.now() + 3600_000).toISOString());
-  // No mail provider is configured in this deployment, so the token is returned
-  // for the operator to deliver rather than pretending an email was sent.
-  res.json({
-    ok: true,
-    delivery: 'manual',
-    resetToken: token,
-    message: 'Email delivery is not configured on this deployment. Use the reset token below within one hour.',
+
+  const base = process.env.APP_URL || 'http://localhost:12000';
+  const link = `${base}/signin?reset=${token}`;
+  const mail = await sendMail({
+    to: email,
+    subject: 'Reset your SUKURA password',
+    text: `Hello ${user.name},\n\nUse this link to choose a new password. It expires in one hour and can be used once.\n\n${link}\n\nIf you did not ask for this, ignore the message — your password stays unchanged.`,
+    html: `<p>Hello ${user.name},</p><p>Use this link to choose a new password. It expires in one hour and can be used once.</p><p><a href="${link}">Reset your password</a></p><p>If you did not ask for this, ignore the message — your password stays unchanged.</p>`,
   });
+  if (!mail.ok) console.error('[mail] password reset not delivered:', mail.error);
+
+  // Without a mail provider the link is only visible to the operator, so the
+  // token comes back for local testing. Never do this when mail is configured.
+  if (!mailConfigured()) {
+    return res.json({
+      ...generic,
+      delivery: 'console',
+      resetToken: token,
+      message: 'Mail is not configured here, so the reset link was written to server/data/outbox.log. It expires in one hour.',
+    });
+  }
+  res.json(generic);
 });
 
 router.post('/reset-password', (req, res) => {

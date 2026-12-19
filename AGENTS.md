@@ -45,13 +45,22 @@ Demo accounts (password `Sukura2026!`): `admin@sukura.rw`, `demo@sukura.rw`, `ow
 - The sign-in limiter only counts failures: a successful password clears the bucket. Do not move the
   check after the password comparison without also keeping that reset.
 - `server/data/*.db*` is generated; `npm run reset` rebuilds it. Never commit the database or its WAL.
+- ESM imports are evaluated before any statement in `server/index.js`, so `process.loadEnvFile()` runs
+  too late for module-scope `process.env` reads. Configuration is read inside functions
+  (`llmConfigured()`, `mailConfigured()`, `secureCookie()`); keep new env reads lazy.
+- The production CSP must keep `https://fonts.googleapis.com` in `style-src` and
+  `https://fonts.gstatic.com` in `font-src`, or the app silently falls back to system fonts.
+- `playwright-core` is installed with `--no-save` for QA runs; a plain `npm install` prunes it.
 
 ## Known gaps (do not claim these are done)
 
 - Marketing copy on the home page beyond the division cards is English-only; listing titles,
   descriptions, condition/quality values and province names stay in the seller's language by design
   (they are data, not chrome). Category labels, navigation, footer and marketplace filters are translated.
-- AI features run on a local rules engine (`/api/ai/*`); no external model is wired up. The UI labels
-  the provider honestly.
+- AI features fall back to a local rules engine. Set `AI_LLM_ENDPOINT`, `AI_LLM_KEY` and
+  `AI_LLM_MODEL` to route the assistant through any OpenAI-compatible model; `/api/ai/status` reports
+  which one answered, and an unreachable model falls back with a note.
+- Mail goes to `server/data/outbox.log` until `MAIL_TRANSPORT` (`resend` or `smtp`) is configured.
+  With mail configured the reset token is never returned by the API.
 - Impact figures come from `server/lib/impact.js` methodology and are marked unverified until an admin
   verifies the underlying transaction.

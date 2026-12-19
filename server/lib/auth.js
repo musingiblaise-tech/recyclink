@@ -29,8 +29,14 @@ export function createSession(userId) {
   return { token, expires };
 }
 
+// Browsers only send Secure cookies over HTTPS; behind a TLS proxy this is safe,
+// and it keeps a plain-HTTP deployment working locally.
+function secureCookie() {
+  return process.env.NODE_ENV === 'production' && process.env.COOKIE_SECURE !== '0';
+}
+
 export function sessionCookie(token, expires) {
-  return `${SESSION_COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax; Expires=${new Date(expires).toUTCString()}`;
+  return `${SESSION_COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax${secureCookie() ? '; Secure' : ''}; Expires=${new Date(expires).toUTCString()}`;
 }
 
 export function clearCookie() {

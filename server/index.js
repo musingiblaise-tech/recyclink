@@ -1,3 +1,6 @@
+// Load .env before anything reads process.env. Missing file is not an error.
+try { process.loadEnvFile?.(); } catch { /* no .env in this checkout */ }
+
 import express from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -27,10 +30,26 @@ app.set('trust proxy', 1);
 app.use(express.json({ limit: '2mb' }));
 app.use(express.urlencoded({ extended: true, limit: '2mb' }));
 
+const CSP = [
+  "default-src 'self'",
+  "img-src 'self' data: blob:",
+  "media-src 'self' blob:",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "script-src 'self'",
+  "connect-src 'self'",
+  "font-src 'self' data: https://fonts.gstatic.com",
+  "frame-ancestors 'self'",
+  "base-uri 'self'",
+  "form-action 'self'",
+].join('; ');
+
 app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  // The dev server injects inline scripts for HMR, so the policy is production-only.
+  if (process.env.NODE_ENV === 'production') res.setHeader('Content-Security-Policy', CSP);
   next();
 });
 

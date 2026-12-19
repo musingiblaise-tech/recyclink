@@ -10,3 +10,5 @@ server/data/*.db-journal
 .agent_tmp/
 server/data/*.db-shm
 server/data/*.db-wal
+server/data/outbox.log
+!.env.example
