@@ -7,6 +7,7 @@ export function num(value: number | null | undefined, digits = 0): string {
 
 export function money(amount: number | null | undefined, currency = 'RWF'): string {
   if (amount == null) return 'Request quotes';
+  if (amount < 0) return `−${money(-amount, currency)}`;
   if (currency === 'RWF') return `RWF ${num(amount)}`;
   return `${currency} ${nf.format(amount)}`;
 }

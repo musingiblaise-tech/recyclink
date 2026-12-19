@@ -176,7 +176,7 @@ router.get('/businesses/:id/dashboard', requireAuth, (req, res) => {
   res.json({
     business: mapBusiness(business),
     metrics: {
-      revenue, spend, expenses: expenseTotal, margin: revenue - expenseTotal,
+      revenue, spend, expenses: expenseTotal, margin: revenue - expenseTotal - spend,
       activeListings: listings.filter((l) => l.status === 'active').length,
       views, pendingOffers, lowStock: lowStock.length,
       inventoryItems: inventory.length,
