@@ -285,8 +285,8 @@ export function Header() {
                 )}
               </div>
             ) : (
-              <Link to="/signin" className="btn btn-primary btn-pill ms-1 h-9 px-4 text-[12.5px]">
-                <User size={14} /> {t('actions.signIn')}
+              <Link to="/signin" className="btn btn-primary btn-pill ms-1 h-9 px-3 text-[12.5px] min-[420px]:px-4" aria-label={t('actions.signIn')}>
+                <User size={14} /> <span className="hidden min-[420px]:inline">{t('actions.signIn')}</span>
               </Link>
             )}
 
