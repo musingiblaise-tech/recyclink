@@ -134,6 +134,9 @@ Settings → Email, and the password reset. Delivery details:
 
 ### Deploying
 
+A click-by-click runbook — accounts, environment variables, verification and troubleshooting — is in
+[`docs/GO-LIVE.md`](docs/GO-LIVE.md). The short version:
+
 The API serves the built client, so one Node process is enough:
 
 ```bash

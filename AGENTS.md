@@ -74,11 +74,13 @@ adds the sample world (password `Sukura2026!`, `@demo.sukura.rw` addresses) for 
   With mail configured the reset token is never returned by the API.
 - Impact figures come from `server/lib/impact.js` methodology and are marked unverified until an admin
   verifies the underlying transaction.
-- No payment provider is connected. A transaction records the agreed price and stops there; money moves
-  outside the platform, and the listing page says so. Adding Paypack/MTN MoMo or Stripe means a new
-  `payments` table, webhook verification and an escrow state machine — not a button.
-- Backups exist as scripts (`npm run backup` / `npm run restore`) but nothing schedules them yet. Until
-  a host cron or platform scheduler runs the backup, a deployment has no backups in practice.
+- Payments are built (`server/routes/payments.js`, `payments` + `payment_events`), but no merchant
+  account is connected: `PAYMENTS_PROVIDER=none` means `record` mode only, where money moves between
+  the parties and the payment row is the record. Connecting Paypack is credentials plus a webhook URL,
+  not code — see `docs/GO-LIVE.md` step 8. Escrow also needs a licence and a refund policy.
+- Backups exist as scripts (`npm run backup` / `npm run restore`) and honour `SUKURA_DATA_DIR`, but
+  nothing schedules them yet. Until a host cron or platform scheduler runs the backup, a deployment
+  has no backups in practice.
 
 ## AI Transform (added with the waste-to-value bench)
 

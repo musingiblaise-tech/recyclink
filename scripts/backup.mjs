@@ -16,8 +16,12 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const DATA = path.join(ROOT, 'server', 'data');
-const UPLOADS = path.join(ROOT, 'server', 'uploads');
+// Same rule as the server: SUKURA_DATA_DIR holds the database and the uploads,
+// so a hosted instance with a mounted volume is backed up, not an empty folder.
+const DATA = process.env.SUKURA_DATA_DIR || path.join(ROOT, 'server', 'data');
+const UPLOADS = process.env.SUKURA_DATA_DIR
+  ? path.join(process.env.SUKURA_DATA_DIR, 'uploads')
+  : path.join(ROOT, 'server', 'uploads');
 const DB = path.join(DATA, 'sukura.db');
 
 const args = process.argv.slice(2);
