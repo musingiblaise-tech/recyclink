@@ -135,7 +135,9 @@ Settings → Email, and the password reset. Delivery details:
 ### Deploying
 
 A click-by-click runbook — accounts, environment variables, verification and troubleshooting — is in
-[`docs/GO-LIVE.md`](docs/GO-LIVE.md). The short version:
+[`docs/GO-LIVE.md`](docs/GO-LIVE.md). `render.yaml` describes the whole deployment as a Render
+blueprint: one Docker service, a 1 GB disk at `/var/data`, and the environment variables, with the
+secrets left for you to enter in the dashboard. The short version:
 
 The API serves the built client, so one Node process is enough:
 

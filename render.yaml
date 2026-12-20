@@ -1,0 +1,74 @@
+# Render blueprint for SUKURA.
+#
+# New + → Blueprint → pick this repository. Render reads this file, creates the
+# service and the disk, and asks you for the values marked `sync: false` — those
+# are secrets and are never stored in this repository.
+#
+# One instance, always. The database is SQLite on the attached disk, so two
+# instances would each keep their own copy and the data would split. Do not raise
+# numInstances; move to Postgres first if you ever need to scale out.
+
+services:
+  - type: web
+    name: sukura
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    # Frankfurt is the closest Render region to Rwanda.
+    region: frankfurt
+    # `free` has no persistent disk, so the database is rebuilt on every deploy.
+    # `starter` is the cheapest plan that can attach one.
+    plan: starter
+    numInstances: 1
+    healthCheckPath: /api/health
+    autoDeploy: true
+    disk:
+      name: sukura-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # Database and uploads both live inside this path.
+      - key: SUKURA_DATA_DIR
+        value: /var/data
+
+      # Your public address, with https://. Used to build links inside emails.
+      - key: APP_URL
+        sync: false
+
+      # Email. Set MAIL_FROM to an address on the domain you verified with the
+      # mail provider, or every send is rejected.
+      - key: MAIL_TRANSPORT
+        value: resend
+      - key: MAIL_FROM
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+
+      # Assistant and photo reading. One line of JSON, e.g.
+      # [{"name":"groq","endpoint":"https://api.groq.com/openai/v1/chat/completions","key":"gsk_…","model":"openai/gpt-oss-120b"}]
+      # Without it the assistant answers from a local rules engine and says so.
+      - key: AI_LLM_CHAIN
+        sync: false
+
+      # Free machine translation for long page copy. No key needed.
+      - key: TRANSLATE_PROVIDER
+        value: mymemory
+
+      # Money moves between the parties and the payment row is the record.
+      # Change only with a merchant account and a refund policy — see
+      # docs/GO-LIVE.md step 8.
+      - key: PAYMENTS_MODE
+        value: record
+      - key: PAYMENTS_PROVIDER
+        value: none
+
+# Backups cannot be a cron service here: a Render disk belongs to one service, so
+# a separate cron job would mount an empty disk and archive nothing. Run the
+# backup from this service's shell (Render dashboard → Shell), then copy the
+# folder off the host:
+#
+#   npm run backup -- --out /var/data/backups --keep 14
+#
+# See docs/GO-LIVE.md step 6.

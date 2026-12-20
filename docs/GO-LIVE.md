@@ -44,27 +44,25 @@ The platform now lives on `main`, which is what the host builds from.
 
 ## Step 2 — Deploy
 
-Render is used here because it builds a `Dockerfile` with no extra configuration. Fly.io and Railway
-work the same way.
+The repository has a `render.yaml` blueprint, so Render creates the service, the disk and the
+environment variables for you. Fly.io and Railway work the same way but need the same fields typed in
+by hand.
 
-1. `https://dashboard.render.com` → **New +** → **Web Service**.
-2. Connect GitHub, choose `musingiblaise-tech/recyclink`, branch `main`.
-3. Runtime: **Docker**. Render reads the `Dockerfile` in the repository. Leave the start command
-   empty.
-4. Instance type: the smallest. Name it `sukura`.
-5. **Add a disk** (Advanced → Disks): mount path `/var/data`, size 1 GB.
-6. Add environment variables (Environment tab):
+1. `https://dashboard.render.com` → **New +** → **Blueprint**.
+2. Connect GitHub and choose `musingiblaise-tech/recyclink`. Render finds `render.yaml`.
+3. It lists one web service, one 1 GB disk at `/var/data`, and four values it needs from you:
 
-   | Key | Value |
+   | It asks for | What to paste |
    | --- | --- |
-   | `NODE_ENV` | `production` |
-   | `APP_URL` | `https://sukura.onrender.com` (your real URL, updated after step 3) |
-   | `SUKURA_DATA_DIR` | `/var/data` |
-   | `PAYMENTS_MODE` | `record` |
-   | `PAYMENTS_PROVIDER` | `none` |
+   | `APP_URL` | `https://sukura.onrender.com` for now — updated in step 3 |
+   | `MAIL_FROM` | `SUKURA <no-reply@yourdomain>` (step 4) |
+   | `RESEND_API_KEY` | the `re_...` key (step 4) |
+   | `AI_LLM_CHAIN` | the one-line JSON (step 5) |
 
-7. **Create Web Service**. The first build takes a few minutes.
-8. Prove it worked:
+   You can leave a value blank now and fill it in later under **Environment**; the app degrades
+   honestly until each one is set. Nothing you type here is stored in the repository.
+4. Click **Apply**. The first build takes a few minutes.
+5. Prove it worked:
 
    ```bash
    curl -s https://sukura.onrender.com/api/health
@@ -73,15 +71,21 @@ work the same way.
    You want `"ok":true` with `"database":true,"storage":true`. If either is `false`, the disk is not
    mounted or `SUKURA_DATA_DIR` is wrong — see Troubleshooting.
 
-9. Open the site and register the first account. That account is the one that verifies businesses
+6. Open the site and register the first account. That account is the one that verifies businesses
    and works the moderation queue, so use an address you will keep.
 
-**The disk is the part that costs money.** On a host without a persistent disk the database is
-rebuilt on every deploy, so every user and listing disappears. That is fine for a demo and fatal for
-a pilot. A small disk is a few dollars a month; budget for it before you invite real users.
+**The disk is the part that costs money.** The blueprint asks for the `starter` plan because `free`
+cannot attach a disk, and without a disk the database is rebuilt on every deploy — every user and
+listing disappears. That is fine for a demo and fatal for a pilot. A few dollars a month; budget it
+before you invite real users.
 
-Free instances also sleep when idle, so the first visit after a quiet hour takes about half a
-minute. Say so in the pilot invitation, or nobody believes the site is real.
+**One instance, never two.** The database is SQLite on that disk. Two instances would each keep their
+own copy and the data would split. The blueprint pins `numInstances: 1`; if you ever need to scale
+out, move to Postgres first.
+
+The `starter` plan stays awake. If you switch to `free` for a demo, it sleeps when idle and the first
+visit after a quiet hour takes about half a minute — say so in the invitation, or nobody believes the
+site is real.
 
 ---
 
@@ -251,5 +255,20 @@ process. The software supports escrow; the permission is not something code can 
 ## What to keep out of the repository
 
 `.env` is not committed and should never be. Neither are API keys inside screenshots, chat messages
-or issue comments. If a key is exposed, revoke it in the provider's dashboard and create a new one —
-that takes a minute and costs nothing, and it is always cheaper than the alternative.
+or issue comments.
+
+## If a key leaks
+
+A key that has been pasted into a chat, an email or a screenshot is spent. Treat it as public and
+replace it before you use it anywhere. Each provider makes this quick:
+
+| Provider | Where to revoke | What to do next |
+| --- | --- | --- |
+| Groq | console.groq.com → API Keys | delete the old key, create a new one, update `AI_LLM_CHAIN` |
+| Resend | resend.com → API Keys | revoke the old key, create a new one, update `RESEND_API_KEY` |
+| Render | dashboard.render.com → Account Settings → API Keys | revoke it; the dashboard does not need an API key to deploy |
+| Paypack | merchant dashboard → Developers | rotate the client secret and the webhook secret |
+
+Rotating costs nothing and takes a minute. A leaked key that is still live can spend your quota, send
+mail from your domain, or — for a payment provider — move money. Never commit a key to fix a deploy;
+put it in the host's environment variables, where it stays out of the repository.
