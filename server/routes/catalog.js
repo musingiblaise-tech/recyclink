@@ -35,6 +35,9 @@ router.get('/listings', (req, res) => {
   const { page, limit, offset } = paginate(req, 12, 48);
   const where = [`l.status = 'active'`];
   const params = [];
+  // Garments and accessories belong to SUKURA Fashion. They stay out of the
+  // catalogue unless a caller asks for that kind explicitly.
+  const wantsFashion = req.query.kind === 'fashion';
   const q = str(req.query.q, 120);
   if (q) {
     // The same lexicon the search page uses, so "amapoto" filters by meaning here too.
@@ -43,6 +46,7 @@ router.get('/listings', (req, res) => {
     else return res.json({ listings: [], total: 0, page, pages: 0, facets: { provinces: [], categories: [] } });
   }
   if (req.query.kind) { where.push('l.kind = ?'); params.push(req.query.kind); }
+  else where.push("(l.kind IS NULL OR l.kind <> 'fashion')");
   if (req.query.category) {
     const cat = get('SELECT id FROM categories WHERE slug = ?', req.query.category);
     if (!cat) return res.json({ listings: [], total: 0, page, pages: 0 });
@@ -90,8 +94,10 @@ router.get('/listings', (req, res) => {
     page,
     pages: Math.max(1, Math.ceil(total / limit)),
     facets: {
-      provinces: all(`SELECT province, COUNT(*) n FROM listings WHERE status='active' AND province IS NOT NULL GROUP BY province ORDER BY n DESC`),
-      categories: all(`SELECT c.slug, c.name, COUNT(l.id) n FROM categories c LEFT JOIN listings l ON l.category_id = c.id AND l.status='active' GROUP BY c.id ORDER BY n DESC`),
+      // Facet counts follow the same rule as the results, otherwise a category
+      // advertises items the list cannot show.
+      provinces: all(`SELECT province, COUNT(*) n FROM listings WHERE status='active' AND province IS NOT NULL${wantsFashion ? '' : " AND (kind IS NULL OR kind <> 'fashion')"} GROUP BY province ORDER BY n DESC`),
+      categories: all(`SELECT c.slug, c.name, COUNT(l.id) n FROM categories c LEFT JOIN listings l ON l.category_id = c.id AND l.status='active'${wantsFashion ? '' : " AND (l.kind IS NULL OR l.kind <> 'fashion')"} GROUP BY c.id ORDER BY n DESC`),
     },
   });
 });
@@ -302,21 +308,19 @@ router.post('/uploads', requireAuth, upload.array('files', 6), (req, res) => {
 });
 
 router.get('/home', (_req, res) => {
-  const featured = all(`${LISTING_SELECT} WHERE l.status='active' AND l.featured=1 ORDER BY l.created_at DESC LIMIT 4`).map(mapListing);
-  const latest = all(`${LISTING_SELECT} WHERE l.status='active' ORDER BY l.created_at DESC LIMIT 8`).map(mapListing);
-  const fashion = all(
-    `${LISTING_SELECT} WHERE l.status='active' AND l.kind='fashion' ORDER BY l.created_at DESC LIMIT 4`
-  ).map(mapListing);
+  const visible = "l.status='active' AND (l.kind IS NULL OR l.kind <> 'fashion')";
+  const featured = all(`${LISTING_SELECT} WHERE ${visible} AND l.featured=1 ORDER BY l.created_at DESC LIMIT 4`).map(mapListing);
+  const latest = all(`${LISTING_SELECT} WHERE ${visible} ORDER BY l.created_at DESC LIMIT 8`).map(mapListing);
   const categories = all(
     `SELECT c.slug, c.name, c.division, COUNT(l.id) n FROM categories c
      LEFT JOIN listings l ON l.category_id = c.id AND l.status='active'
      WHERE c.division = 'material' GROUP BY c.id ORDER BY n DESC`
   );
   const counts = {
-    listings: get(`SELECT COUNT(*) n FROM listings WHERE status='active'`).n,
+    listings: get(`SELECT COUNT(*) n FROM listings WHERE status='active' AND (kind IS NULL OR kind <> 'fashion')`).n,
     businesses: get(`SELECT COUNT(*) n FROM businesses WHERE status='active'`).n,
-    materialsKg: Math.round(get(`SELECT COALESCE(SUM(CASE WHEN unit='kg' THEN quantity WHEN unit='tonne' THEN quantity*1000 ELSE 0 END),0) n FROM listings WHERE status='active'`).n),
-    provinces: get(`SELECT COUNT(DISTINCT province) n FROM listings WHERE status='active'`).n,
+    materialsKg: Math.round(get(`SELECT COALESCE(SUM(CASE WHEN unit='kg' THEN quantity WHEN unit='tonne' THEN quantity*1000 ELSE 0 END),0) n FROM listings WHERE status='active' AND (kind IS NULL OR kind <> 'fashion')`).n),
+    provinces: get(`SELECT COUNT(DISTINCT province) n FROM listings WHERE status='active' AND (kind IS NULL OR kind <> 'fashion')`).n,
   };
   const reels = all(
     `SELECT r.*, u.name AS creator_name, u.public_id AS creator_public_id, u.avatar_color AS creator_color,
@@ -330,7 +334,7 @@ router.get('/home', (_req, res) => {
     views: r.views, likes: r.like_count, creator: { name: r.creator_name, color: r.creator_color },
   }));
   res.json({
-    featured, latest, fashion, categories, counts, reels,
+    featured, latest, categories, counts, reels,
     platform: {
       demoDataPresent: get(`SELECT COUNT(*) n FROM listings WHERE is_demo=1`).n > 0,
       impactMethodology: '/impact#methodology',
