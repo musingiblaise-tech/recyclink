@@ -11,7 +11,7 @@ import { Avatar, Chip, DemoTag, Verified } from './ui';
 export type Listing = {
   id: number;
   publicId: string;
-  kind: 'material' | 'product' | 'fashion';
+  kind: 'material' | 'product';
   title: string;
   description: string;
   category: { id: number; name: string; slug: string };
@@ -65,7 +65,6 @@ export function ListingCard({ listing, saved = false, compact = false }: { listi
   const [isSaved, setIsSaved] = useState(saved);
   const [busy, setBusy] = useState(false);
   const image = listing.images[0];
-  const fashion = listing.kind === 'fashion';
   const place = [listing.location.district, listing.location.province].filter(Boolean).join(', ') || listing.location.country;
 
   const toggleSave = async (e: React.MouseEvent) => {
@@ -88,7 +87,7 @@ export function ListingCard({ listing, saved = false, compact = false }: { listi
   return (
     <article className="group relative overflow-hidden rounded-[10px] border border-line bg-white transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-line-2 hover:shadow-[0_18px_40px_-28px_rgba(12,42,32,0.45)]">
       <Link to={`/listings/${listing.publicId}`} className="block">
-        <div className={`relative overflow-hidden bg-sand ${fashion ? 'aspect-[4/5]' : 'aspect-[4/3]'}`}>
+        <div className="relative overflow-hidden bg-sand aspect-[4/3]">
           {image ? (
             <img
               src={image}
@@ -149,11 +148,8 @@ export function ListingCard({ listing, saved = false, compact = false }: { listi
             <span className="truncate text-[11px] text-ink-2">{listing.seller.business?.name || listing.seller.name}</span>
             {listing.seller.business?.verified && <ShieldCheck size={12} className="shrink-0 text-brand-600" aria-label={t('common.verified')} />}
           </Link>
-          {listing.quality && !fashion && (
+          {listing.quality && (
             <span className="hidden shrink-0 text-[10px] text-muted sm:block">{listing.quality}</span>
-          )}
-          {fashion && listing.size && (
-            <span className="shrink-0 text-[10.5px] text-muted">Size {listing.size}</span>
           )}
         </div>
       </div>
@@ -203,7 +199,7 @@ export function DivisionCard({
         </div>
         <div>
           <h3 className="font-display text-[16px] font-bold text-white">{title}</h3>
-          <p className="mt-0.5 line-clamp-2 text-[11.5px] leading-snug text-white/70">{description}</p>
+          <p className="mt-0.5 line-clamp-3 text-[11.5px] leading-snug text-white/70">{description}</p>
         </div>
       </div>
       <span className="absolute bottom-3.5 end-3.5 flex h-7 w-7 items-center justify-center rounded-full bg-white text-forest-900 transition-colors group-hover:bg-lime">

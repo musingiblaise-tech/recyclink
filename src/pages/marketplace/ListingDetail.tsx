@@ -58,7 +58,6 @@ export default function ListingDetail() {
 
   const { listing, seller, related } = data;
   const pathways = data.pathways || [];
-  const fashion = listing.kind === 'fashion';
   const canTransact = listing.priceType !== 'quote' && listing.price != null;
   const place = [listing.location.district, listing.location.province, listing.location.country].filter(Boolean).join(', ');
 
@@ -105,7 +104,7 @@ export default function ListingDetail() {
       <div className="container-page py-5">
         <Breadcrumb items={[
           { label: t('nav.home'), to: '/' },
-          { label: listing.kind === 'fashion' ? t('nav.fashion') : t('nav.marketplace'), to: listing.kind === 'fashion' ? '/fashion' : '/marketplace' },
+          { label: t('nav.marketplace'), to: '/marketplace' },
           { label: listing.category.name, to: `/marketplace?category=${listing.category.slug}` },
           { label: listing.title },
         ]} />
@@ -116,7 +115,7 @@ export default function ListingDetail() {
           {/* gallery */}
           <div>
             <div className="relative overflow-hidden rounded-[8px] border border-line bg-white">
-              <div className={`${fashion ? 'aspect-[4/5]' : 'aspect-[4/3]'} w-full bg-sand`}>
+              <div className="aspect-[4/3] w-full bg-sand">
                 {listing.images[activeImage] ? (
                   <img src={listing.images[activeImage]} alt={listing.title} className="h-full w-full object-cover" />
                 ) : (
@@ -161,7 +160,6 @@ export default function ListingDetail() {
                   [t('common.quality'), listing.quality || '—'],
                   [t('common.minOrder'), listing.moq ? `${num(listing.moq)} ${unitLabel(listing.unit, listing.moq)}` : '—'],
                   [t('common.location'), place || '—'],
-                  ...(fashion ? [['Size', listing.size || '—'], ['Composition', listing.composition || '—'], ['Colour', listing.colour || '—']] : []),
                   ['Listed', date(listing.createdAt)],
                   ['Views', num(listing.views)],
                 ].map(([label, value]) => (
@@ -186,7 +184,7 @@ export default function ListingDetail() {
             <div className="rounded-[8px] border border-line bg-white p-5">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <p className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-brand-700">{listing.kind === 'material' ? 'Material' : listing.kind === 'fashion' ? 'Circular fashion' : 'Recycled product'}</p>
+                  <p className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-brand-700">{listing.kind === 'material' ? 'Material' : 'Recycled product'}</p>
                   <h1 className="mt-1.5 font-display text-[clamp(20px,2vw,25px)] font-extrabold leading-tight tracking-[-0.02em]">{listing.title}</h1>
                 </div>
                 <button type="button" onClick={toggleSave} aria-pressed={saved} aria-label={t('market.saveListing')} className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border ${saved ? 'border-brand-600 bg-brand-600 text-white' : 'border-line text-ink-2 hover:bg-cream'}`}>

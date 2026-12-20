@@ -20,7 +20,7 @@ router.get('/meta', (_req, res) => {
 router.get('/categories', (req, res) => {
   const rows = all(
     `SELECT c.*, (SELECT COUNT(*) FROM listings l WHERE l.category_id = c.id AND l.status = 'active') AS listing_count
-     FROM categories c WHERE c.active = 1 ${req.query.division ? 'AND c.division = ?' : ''} ORDER BY c.sort, c.name`,
+     FROM categories c WHERE c.active = 1 AND c.division <> 'fashion' ${req.query.division ? 'AND c.division = ?' : ''} ORDER BY c.sort, c.name`,
     ...(req.query.division ? [req.query.division] : [])
   );
   res.json({

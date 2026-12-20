@@ -305,21 +305,11 @@ const ENTITIES = {
     columns: ['lower(name)', 'lower(industry)', 'lower(description)', 'lower(tagline)'],
     where: "status = 'active'",
   },
-  designers: {
-    table: 'designers',
-    columns: ['lower(brand)', 'lower(bio)', 'lower(materials)', 'lower(services)'],
-  },
   reels: {
     table: 'reels r',
     select: 'SELECT r.*, u.name AS creator_name FROM reels r JOIN users u ON u.id = r.creator_id',
     columns: ['lower(r.title)', 'lower(r.description)', 'lower(r.hashtags)'],
     where: "r.status = 'published'",
-  },
-  collections: {
-    table: 'collections c',
-    select: 'SELECT c.*, d.brand FROM collections c JOIN designers d ON d.id = c.designer_id',
-    columns: ['lower(c.title)', 'lower(c.description)'],
-    where: "c.status = 'published'",
   },
   logistics: {
     table: 'logistics_providers',
@@ -352,9 +342,7 @@ export function searchOthers(query, { limit = 5 } = {}) {
   if (!likes.length) return emptyGroups();
   return {
     businesses: entityQuery('businesses', likes, limit),
-    designers: entityQuery('designers', likes, limit),
     reels: entityQuery('reels', likes, limit),
-    collections: entityQuery('collections', likes, limit),
     logistics: entityQuery('logistics', likes, limit),
     pathways: entityQuery('pathways', likes, limit),
   };
@@ -367,14 +355,12 @@ export function countOthers(query) {
   if (!likes.length) return emptyGroups();
   return {
     businesses: entityCount('businesses', likes),
-    designers: entityCount('designers', likes),
     reels: entityCount('reels', likes),
-    collections: entityCount('collections', likes),
     logistics: entityCount('logistics', likes),
     pathways: entityCount('pathways', likes),
   };
 }
 
 function emptyGroups() {
-  return { businesses: [], designers: [], reels: [], collections: [], logistics: [], pathways: [] };
+  return { businesses: [], reels: [], logistics: [], pathways: [] };
 }

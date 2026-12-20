@@ -74,7 +74,7 @@ export async function chatCompletion(provider, messages, { maxTokens = 500, temp
 
 // Returns { answer, provider } or null when no provider is configured. Each
 // provider in the chain is tried once, in order.
-export async function askModel(question, grounding, system = ASSISTANT_SYSTEM) {
+export async function askModel(question, grounding, system = ASSISTANT_SYSTEM, options = {}) {
   const chain = providerChain();
   if (!chain.length) return null;
   const messages = [
@@ -84,7 +84,7 @@ export async function askModel(question, grounding, system = ASSISTANT_SYSTEM) {
   let lastError = null;
   for (const provider of chain) {
     try {
-      return { answer: await chatCompletion(provider, messages), provider: provider.name };
+      return { answer: await chatCompletion(provider, messages, options), provider: provider.name };
     } catch (err) {
       lastError = err;
       console.error(`[ai] ${err.message}; trying the next provider`);

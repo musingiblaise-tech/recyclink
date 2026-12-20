@@ -47,16 +47,6 @@ export function Header() {
       ],
     },
     {
-      label: t('nav.fashion'), to: '/fashion',
-      children: [
-        { label: 'Shop circular fashion', to: '/fashion' },
-        { label: 'Designers', to: '/designers' },
-        { label: 'Collections', to: '/collections' },
-        { label: 'Textile exchange', to: '/marketplace?category=textiles', note: 'Offcuts, deadstock and recovered fibre' },
-        { label: 'Sell a piece', to: '/sell?kind=fashion' },
-      ],
-    },
-    {
       label: t('nav.business'), to: '/business',
       children: [
         { label: 'Business tools', to: '/business', note: 'Inventory, sales, purchasing, analytics' },

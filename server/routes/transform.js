@@ -348,15 +348,20 @@ router.post('/transform/plans/:publicId/ask', requireAuth, loadPlan, async (req,
   const system = [
     'You are the SUKURA transformation tutor for a circular-economy platform in Rwanda.',
     'Answer only from the project notes supplied. Do not invent materials, prices, timings or sources.',
-    'If the notes do not cover the question, say so and suggest the safest next step.',
+    'Teach, do not summarise. Lead with the answer, then give the procedure as a numbered list, one action per step.',
+    'Name the tool and the material in every step that needs one, and carry over the quantities, drying times and',
+    'quality checks the notes state. Say what a step looks like when it is done correctly, and what to do when it',
+    'goes wrong, when the notes cover it. Close with the safety note that applies to the steps you gave.',
+    'If the notes do not cover part of the question, say which part and stop there rather than guessing.',
     'Never give instructions for heat, chemicals, machinery or hazardous material unless the notes do.',
     'For anything marked professional-only, explain the risk and refer to a qualified workshop.',
-    'Reply in the language of the question, in at most 140 words, in plain sentences.',
+    'Reply in the language of the question. Use up to 300 words when the question asks how to do something;',
+    'shorter answers are fine for a single fact.',
   ].join(' ');
 
   if (llmConfigured()) {
     try {
-      const reply = await askModel(question, grounding, system);
+      const reply = await askModel(question, grounding, system, { maxTokens: 800 });
       if (reply?.answer) return res.json({ answer: reply.answer, provider: reply.provider, sources });
     } catch (err) {
       console.error('[transform] tutor failed:', err.message);
@@ -364,10 +369,15 @@ router.post('/transform/plans/:publicId/ask', requireAuth, loadPlan, async (req,
   }
 
   const lower = question.toLowerCase();
+  const wantsSteps = /how|step|start|first|next|procedure|make|do i/i.test(lower);
   const hit = pathway.steps.find((s) => lower.split(/\s+/).some((w) => w.length > 4 && s.title.toLowerCase().includes(w)))
     || (step ? { title: step.title, body: step.body } : pathway.steps[0]);
+  const ordered = pathway.steps.map((s, i) => `${i + 1}. ${s.title} — ${s.body}`).join('\n');
+  const answer = wantsSteps
+    ? `From the project notes, ${pathway.title.toLowerCase()} runs in ${pathway.steps.length} steps:\n\n${ordered}\n\nSafety: ${pathway.safetyNotes[0] || 'follow the notes for this pathway.'}`
+    : `From the project notes: ${hit.title}. ${hit.body} ${pathway.safetyNotes[0] || ''}`;
   res.json({
-    answer: `From the project notes: ${hit.title}. ${hit.body} ${pathway.safetyNotes[0] || ''}`.trim(),
+    answer: answer.trim(),
     provider: 'sukura-notes',
     note: 'No language model answered, so this reply is quoted from the project notes rather than generated.',
     sources,

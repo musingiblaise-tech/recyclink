@@ -9,7 +9,7 @@ const groups = [
     title: 'footer.marketplace',
     links: [
       ['footer.materials', '/marketplace'], ['footer.recycledProducts', '/marketplace?kind=product'],
-      ['footer.fashion', '/fashion'], ['footer.designers', '/designers'], ['footer.sell', '/sell'],
+      ['footer.sell', '/sell'],
     ],
   },
   {

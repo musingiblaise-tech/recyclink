@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowRight, BarChart3, CheckCircle2, Cpu, Leaf, Package, Play, Search, ShieldCheck,
-  ShoppingBag, Shirt, Sparkles, Truck, Globe2, PlayCircle, ArrowUpRight,
+  ShoppingBag, Sparkles, Truck, Globe2, PlayCircle, ArrowUpRight,
 } from 'lucide-react';
 import { api } from '../lib/api';
 import { useI18n, categoryLabel } from '../lib/i18n';
@@ -108,12 +108,11 @@ export default function Home() {
             sub={t('home.divSub')}
             action={<Link to="/marketplace" className="btn btn-outline btn-pill btn-sm h-9 px-4">{t('actions.exploreAll')} <ArrowRight size={14} className="flip-x" /></Link>}
           />
-          <div className="mt-8 grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-5">
+          <div className="mt-8 grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-4">
             <DivisionCard index="01" title={t('nav.marketplace')} description={t('div.marketplace')} image="/img/div-market.jpg" to="/marketplace" tone="#1a7f3c" icon={<ShoppingBag size={17} />} />
-            <DivisionCard index="02" title={t('nav.fashion')} description={t('div.fashion')} image="/img/mat-jacquard.jpg" to="/fashion" tone="#6b4bd8" icon={<Shirt size={17} />} />
-            <DivisionCard index="03" title={t('nav.business')} description={t('div.business')} image="/img/div-business.jpg" to="/business" tone="#2563eb" icon={<BarChart3 size={17} />} />
-            <DivisionCard index="04" title={t('nav.intelligence')} description={t('div.intelligence')} image="/img/div-intelligence.jpg" to="/intelligence" tone="#0c2a20" icon={<Cpu size={17} />} />
-            <DivisionCard index="05" title={t('nav.reels')} description={t('div.reels')} image="/img/div-reels.jpg" to="/reels" tone="#d23b52" icon={<Play size={17} />} />
+            <DivisionCard index="02" title={t('nav.business')} description={t('div.business')} image="/img/div-business.jpg" to="/business" tone="#2563eb" icon={<BarChart3 size={17} />} />
+            <DivisionCard index="03" title={t('nav.intelligence')} description={t('div.intelligence')} image="/img/div-intelligence.jpg" to="/intelligence" tone="#0c2a20" icon={<Cpu size={17} />} />
+            <DivisionCard index="04" title={t('nav.reels')} description={t('div.reels')} image="/img/div-reels.jpg" to="/reels" tone="#d23b52" icon={<Play size={17} />} />
           </div>
           <div className="mt-4 grid grid-cols-2 gap-3.5 sm:grid-cols-4">
             {[
@@ -220,28 +219,6 @@ export default function Home() {
                 </li>
               ))}
             </ol>
-          </div>
-        </div>
-      </section>
-
-      {/* --------------------------------------------------------------- fashion */}
-      {/* The division keeps its own section; garments are not shown on the home
-          page, so this is a pointer rather than a shop window. */}
-      <section className="border-y border-line bg-[#f2f0e8] py-10 lg:py-11">
-        <div className="container-page flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="max-w-[620px]">
-            <span className="rule-label start-only">SUKURA Fashion</span>
-            <h2 className="mt-2 font-editorial text-[clamp(22px,2.4vw,30px)] font-medium leading-[1.12] tracking-[-0.01em] text-forest-950">
-              Circular fashion and textile recovery
-            </h2>
-            <p className="mt-2 text-[12.5px] leading-relaxed text-ink-2">
-              Designers, tailors and textile recovery businesses work from what already exists: offcuts,
-              deadstock and reusable fabric. The division has its own catalogue inside SUKURA.
-            </p>
-          </div>
-          <div className="flex shrink-0 flex-wrap gap-2">
-            <Link to="/fashion" className="btn btn-dark btn-sm">Open SUKURA Fashion <ArrowRight size={13} className="flip-x" /></Link>
-            <Link to="/designers" className="btn btn-outline btn-sm">Designer directory</Link>
           </div>
         </div>
       </section>

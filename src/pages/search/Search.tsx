@@ -10,9 +10,7 @@ import { Avatar, Chip, EmptyState, ErrorState, Pagination, Spinner, Verified } f
 
 type Concept = { key: string; label: string; matched: string; categories: string[]; href: string | null };
 type Business = { id: number; slug: string; name: string; industry: string; city: string; country: string; verified: boolean; logoColor: string };
-type Designer = { id: number; slug: string; brand: string; bio: string };
 type Reel = { id: number; publicId: string; title: string; poster: string; creatorName: string };
-type Collection = { id: number; slug: string; title: string; brand: string };
 type Provider = { id: number; name: string; serviceArea: string; vehicles: string; verified: boolean };
 type Pathway = { id: number; slug: string; title: string; material: string; product: string };
 type HistoryItem = { query: string; results: number; createdAt: string };
@@ -28,8 +26,7 @@ type Response = {
   capped: boolean;
   counts: Record<string, number>;
   others: {
-    businesses?: Business[]; designers?: Designer[]; reels?: Reel[];
-    collections?: Collection[]; logistics?: Provider[]; pathways?: Pathway[];
+    businesses?: Business[]; reels?: Reel[]; logistics?: Provider[]; pathways?: Pathway[];
   };
   translatedFrom: { language: string; text: string } | null;
   suggestions: { term: string; label: string }[];
@@ -37,16 +34,14 @@ type Response = {
   tookMs: number;
 };
 
-const SECTIONS = ['all', 'listings', 'businesses', 'designers', 'reels', 'collections', 'logistics', 'guides'] as const;
+const SECTIONS = ['all', 'listings', 'businesses', 'reels', 'logistics', 'guides'] as const;
 type Section = (typeof SECTIONS)[number];
 
 const SECTION_KEY: Record<Section, string> = {
   all: 'search.all',
   listings: 'search.listings',
   businesses: 'search.businesses',
-  designers: 'search.designers',
   reels: 'search.reels',
-  collections: 'search.collections',
   logistics: 'search.logistics',
   guides: 'search.guides',
 };
@@ -111,7 +106,7 @@ export default function Search() {
   const sectionCount = useCallback((id: Section): number => {
     if (!data) return 0;
     if (id === 'all') {
-      return listingsTotal + ['businesses', 'designers', 'reels', 'collections', 'logistics', 'pathways']
+      return listingsTotal + ['businesses', 'reels', 'logistics', 'pathways']
         .reduce((sum, key) => sum + (counts[key] || 0), 0);
     }
     if (id === 'listings') return listingsTotal;
@@ -264,7 +259,6 @@ export default function Search() {
                   ['/marketplace?category=metals', 'Metals'],
                   ['/marketplace?category=textiles', 'Textiles'],
                   ['/marketplace?category=paper', 'Paper & Cardboard'],
-                  ['/fashion', 'Fashion'],
                   ['/reels', 'Reels'],
                   ['/businesses', 'Businesses'],
                   ['/transform', 'Transformation guides'],
@@ -353,21 +347,6 @@ export default function Search() {
                 </section>
               )}
 
-              {(section === 'all' || section === 'designers') && (others.designers || []).length > 0 && (
-                <section aria-labelledby="results-designers">
-                  <GroupHead id="results-designers" title={t('search.designers')} count={counts.designers || 0} />
-                  <ul className="grid gap-3 sm:grid-cols-2">
-                    {others.designers!.map((designer) => (
-                      <li key={designer.id} className="rounded-lg border border-line bg-paper p-3.5">
-                        <Link to={`/designers/${designer.slug}`} className="text-[13px] font-semibold text-ink hover:text-forest-800">
-                          {designer.brand}
-                        </Link>
-                        <p className="mt-1 line-clamp-2 text-[11.5px] leading-snug text-muted">{designer.bio}</p>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              )}
 
               {(section === 'all' || section === 'reels') && (others.reels || []).length > 0 && (
                 <section aria-labelledby="results-reels">
@@ -390,21 +369,6 @@ export default function Search() {
                 </section>
               )}
 
-              {(section === 'all' || section === 'collections') && (others.collections || []).length > 0 && (
-                <section aria-labelledby="results-collections">
-                  <GroupHead id="results-collections" title={t('search.collections')} count={counts.collections || 0} />
-                  <ul className="divide-y divide-line rounded-lg border border-line bg-paper">
-                    {others.collections!.map((collection) => (
-                      <li key={collection.id}>
-                        <Link to={`/collections/${collection.slug}`} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-cream">
-                          <span className="text-[12.5px] font-semibold text-ink">{collection.title}</span>
-                          <span className="text-[11px] text-muted">{collection.brand}</span>
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              )}
 
               {(section === 'all' || section === 'logistics') && (others.logistics || []).length > 0 && (
                 <section aria-labelledby="results-logistics">
