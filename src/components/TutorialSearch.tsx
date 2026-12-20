@@ -68,8 +68,27 @@ export function TutorialSearch({
       {videos === null && <p className="mt-2 text-[11px] text-muted">Looking for videos…</p>}
 
       {videos && videos.length > 0 && (
+        <figure className="mt-2.5">
+          <div className="aspect-video w-full max-w-[560px] overflow-hidden rounded-[6px] border border-line bg-black">
+            <iframe
+              src={`https://www.youtube-nocookie.com/embed/${videos[0].videoId}?rel=0&modestbranding=1`}
+              title={videos[0].title}
+              loading="lazy"
+              allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowFullScreen
+              className="h-full w-full"
+            />
+          </div>
+          <figcaption className="mt-1.5 max-w-[560px] text-[10.5px] leading-relaxed text-muted">
+            {videos[0].title} — {videos[0].channel}. Not reviewed by SUKURA; check it against the steps above before
+            following it.
+          </figcaption>
+        </figure>
+      )}
+
+      {videos && videos.length > 1 && (
         <ul className="mt-2 grid gap-1.5">
-          {videos.map((v) => (
+          {videos.slice(1).map((v) => (
             <li key={v.videoId}>
               <a
                 href={`https://www.youtube.com/watch?v=${v.videoId}`}
