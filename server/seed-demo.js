@@ -120,19 +120,19 @@ listing('pet', {
   seller_id: users.collector, title: 'Clean PET bottles, baled and strapped', category_id: cat.plastics,
   subtype: 'PET', description: 'Baled PET bottles collected from hotels and households in Gasabo. Labels and caps removed, rinsed and dried before baling. Bales average 180 kg and are stored under cover.\n\nCollection from our Gasabo yard or delivery within Kigali can be arranged. Samples are available for inspection before purchase.',
   quantity: 1200, unit: 'kg', condition: 'Good', quality: 'Clean and sorted', price: 380, price_type: 'negotiable',
-  moq: 100, images: ['/img/mat-pet.jpg'], tags: ['PET', 'baled', 'Kigali'], featured: 1, views: 186, created_at: daysAgo(9),
+  moq: 100, images: ['/img/rec-plastics.jpg'], tags: ['PET', 'baled', 'Kigali'], featured: 1, views: 186, created_at: daysAgo(9),
 });
 listing('hdpe', {
   seller_id: users.greencycle, business_id: biz.greencycle, title: 'HDPE jerrycans, washed and shredded', category_id: cat.plastics,
   subtype: 'HDPE', description: 'Post-industrial HDPE jerrycans, washed, de-labelled and shredded to 12 mm flake. Material is blue and white, mixed. Moisture below 1% at dispatch.\n\nSupplied in 500 kg bulk bags. Suitable for pipe, sheet and injection applications after re-pelletising.',
   quantity: 800, unit: 'kg', condition: 'Processed', quality: 'Ready for manufacturing', price: 520, price_type: 'fixed',
-  moq: 200, images: ['/img/mat-hdpe.jpg'], tags: ['HDPE', 'flake', 'washed'], featured: 1, views: 240, created_at: daysAgo(7),
+  moq: 200, images: ['/img/rec-plastics.jpg'], tags: ['HDPE', 'flake', 'washed'], featured: 1, views: 240, created_at: daysAgo(7),
 });
 listing('film', {
   seller_id: users.terrafirm, business_id: biz.terrafirm, title: 'Mixed plastic film, post-industrial', category_id: cat.plastics,
   subtype: 'LDPE', description: 'Stretch and shrink film from a packaging converter in Musanze. Clean, dry and baled, with limited print. Suitable for agglomerating into film-grade recyclate.\n\nLoading by forklift at our yard. Transport to Kigali can be quoted separately.',
   quantity: 3.5, unit: 'tonne', condition: 'Good', quality: 'Requires sorting', price: 210, price_type: 'negotiable',
-  moq: 1, province: 'Northern Province', district: 'Musanze', city: 'Musanze', images: ['/img/mat-hdpe.jpg'],
+  moq: 1, province: 'Northern Province', district: 'Musanze', city: 'Musanze', images: ['/img/rec-plastics.jpg'],
   tags: ['LDPE', 'film', 'industrial'], views: 92, created_at: daysAgo(16),
 });
 listing('cardboard', {
@@ -164,13 +164,13 @@ listing('glass', {
   seller_id: users.greencycle, business_id: biz.greencycle, title: 'Green glass cullet, sorted and washed', category_id: cat.glass,
   subtype: 'Green glass', description: 'Green container glass, crushed to 20 mm and washed. Ceramics and stones removed by hand sorting. Supplied in 1 tonne bulk bags.\n\nSuitable for new container production or decorative cast glass. We can provide a sample of 5 kg on request.',
   quantity: 1.8, unit: 'tonne', condition: 'Processed', quality: 'Processed', price: 180, price_type: 'fixed',
-  moq: 0.5, images: ['/img/mat-glass.jpg'], tags: ['glass', 'cullet', 'green'], views: 143, created_at: daysAgo(18),
+  moq: 0.5, images: ['/img/rec-glass.jpg'], tags: ['glass', 'cullet', 'green'], views: 143, created_at: daysAgo(18),
 });
 listing('glass-mixed', {
   seller_id: users.collector, title: 'Mixed container glass, unsorted', category_id: cat.glass,
   subtype: 'Mixed glass', description: 'Mixed clear, green and brown container glass collected from restaurants. Not yet washed or colour-sorted. Contains some ceramics that will need removal.\n\nPriced for buyers who operate their own sorting line.',
   quantity: 4, unit: 'tonne', condition: 'Mixed', quality: 'Requires sorting', price: 120, price_type: 'negotiable',
-  moq: 1, images: ['/img/mat-glass.jpg'], tags: ['glass', 'mixed'], views: 58, created_at: daysAgo(30),
+  moq: 1, images: ['/img/rec-glass.jpg'], tags: ['glass', 'mixed'], views: 58, created_at: daysAgo(30),
 });
 listing('denim', {
   seller_id: users.nyamihanda, business_id: biz.nyamihanda, title: 'Denim offcuts from our Kigali workshop', category_id: cat.textiles,
@@ -207,14 +207,14 @@ listing('husk', {
   seller_id: users.collector, title: 'Coffee husk for composting', category_id: cat.organic,
   subtype: 'Agricultural residues', description: 'Dry coffee husk from a washing station in Nyaruguru, bagged and stored under cover. Suitable as a carbon source in compost or for direct soil application after composting.\n\nCollection from Huye, or delivery to Kigali by arrangement.',
   quantity: 5, unit: 'tonne', condition: 'Good', quality: 'Clean and sorted', price: 60, price_type: 'negotiable',
-  moq: 1, province: 'Southern Province', district: 'Nyaruguru', city: 'Huye', images: ['/img/mat-organic.jpg'],
+  moq: 1, province: 'Southern Province', district: 'Nyaruguru', city: 'Huye', images: ['/img/rec-organic.jpg'],
   tags: ['coffee husk', 'compost'], views: 84, created_at: daysAgo(28),
 });
 listing('market-waste', {
   seller_id: users.terrafirm, business_id: biz.terrafirm, title: 'Sorted market organic waste', category_id: cat.organic,
   subtype: 'Food-processing residues', description: 'Fruit and vegetable residues from a Musanze market, sorted to remove plastics and metals. Collected daily and delivered within 24 hours.\n\nBest suited to composting operations within 40 km of Musanze.',
   quantity: 2, unit: 'tonne', condition: 'Fair', quality: 'Requires cleaning', price: 45, price_type: 'negotiable',
-  moq: 0.5, province: 'Northern Province', district: 'Musanze', city: 'Musanze', images: ['/img/mat-compost.jpg'],
+  moq: 0.5, province: 'Northern Province', district: 'Musanze', city: 'Musanze', images: ['/img/rec-organic.jpg'],
   tags: ['organic', 'market', 'compost'], views: 46, created_at: daysAgo(35),
 });
 listing('lumber', {
