@@ -19,3 +19,5 @@ jobs:
         run: for f in $(git ls-files 'server/**/*.js'); do node --check "$f" || exit 1; done
       - name: Critical-path tests
         run: npm test
+      - name: Browser tests
+        run: npx playwright install --with-deps chromium && npm run test:e2e

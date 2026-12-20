@@ -20,3 +20,6 @@ server/uploads/*
 # Backup folders and restore safety copies are local state, not source.
 backups/
 server/data/.pre-restore-*
+
+test-results/
+playwright-report/
