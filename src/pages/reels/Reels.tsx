@@ -41,8 +41,8 @@ export default function Reels() {
   const total = categories.reduce((sum, c) => sum + c.n, 0);
 
   return (
-    <div className="bg-[#0b1310]">
-      <div className="border-b border-white/10">
+    <div className="flex h-[calc(100dvh-112px)] flex-col overflow-hidden bg-[#0b1310]">
+      <div className="shrink-0 border-b border-white/10">
         <div className="container-page">
           <div className="flex flex-col items-start gap-2 pt-5 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
             <div>
@@ -65,11 +65,11 @@ export default function Reels() {
       </div>
 
       {!reels ? (
-        <div className="flex h-[70vh] items-center justify-center">
+        <div className="flex min-h-0 flex-1 items-center justify-center">
           <span className="h-6 w-6 animate-spin rounded-full border-2 border-white/20 border-t-white/70" />
         </div>
       ) : reels.length === 0 ? (
-        <div className="flex h-[60vh] flex-col items-center justify-center px-6 text-center">
+        <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-6 text-center">
           <p className="text-[13px] font-semibold text-white">No reels in this category yet</p>
           <p className="mt-1 max-w-[360px] text-[11.5px] text-white/45">
             Reels appear here as soon as a supplier or maker publishes one. Record a short clip of the material being sorted, washed or turned into a product.
@@ -77,7 +77,7 @@ export default function Reels() {
           <Link to="/reels/studio" className="btn btn-white btn-sm mt-4"><Video size={13} /> Publish the first one</Link>
         </div>
       ) : (
-        <div className="h-[calc(100dvh-112px)] snap-y snap-mandatory overflow-y-auto overscroll-y-contain scroll-smooth hide-scrollbar">
+        <div className="min-h-0 flex-1 snap-y snap-mandatory overflow-y-auto overscroll-y-contain scroll-smooth hide-scrollbar">
           {reels.map((reel) => (
             <FeedItem key={reel.publicId} reel={reel} muted={muted} onToggleMute={() => setMuted((m) => !m)} />
           ))}
