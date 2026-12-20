@@ -10,11 +10,13 @@ type Video = { videoId: string; title: string; channel: string; publishedAt: str
  * project describes as professional-only.
  */
 export function TutorialSearch({
+  slug,
   title,
   material,
   product,
   skills = [],
 }: {
+  slug: string;
   title: string;
   material?: string | null;
   product?: string | null;
@@ -30,22 +32,43 @@ export function TutorialSearch({
 
   const [videos, setVideos] = useState<Video[] | null>(null);
   const [reason, setReason] = useState<string | null>(null);
+  const [curated, setCurated] = useState(false);
+  const [notes, setNotes] = useState<Record<string, string>>({});
 
   useEffect(() => {
     let alive = true;
     setVideos(null);
     setReason(null);
-    api<{ videos: Video[]; reason?: string }>(`/transform/tutorials?q=${encodeURIComponent(terms)}`)
-      .then((r) => {
+    setCurated(false);
+
+    const load = async () => {
+      // A video an administrator attached wins over anything the search returns.
+      try {
+        const chosen = await api<{ videos: Video[]; curated: boolean }>(`/transform/pathways/${slug}/videos`);
         if (!alive) return;
-        setVideos(r.videos || []);
-        if (r.reason) setReason(r.reason);
-      })
-      .catch(() => alive && setVideos([]));
+        if (chosen.curated) {
+          setNotes(Object.fromEntries(chosen.videos.map((v: any) => [v.videoId, v.note || ''])));
+          setCurated(true);
+          setVideos(chosen.videos);
+          return;
+        }
+      } catch { /* fall through to search */ }
+
+      try {
+        const found = await api<{ videos: Video[]; reason?: string }>(`/transform/tutorials?q=${encodeURIComponent(terms)}`);
+        if (!alive) return;
+        setVideos(found.videos || []);
+        if (found.reason) setReason(found.reason);
+      } catch {
+        if (alive) setVideos([]);
+      }
+    };
+
+    load();
     return () => {
       alive = false;
     };
-  }, [terms]);
+  }, [slug, terms]);
 
   return (
     <div className="mt-3">
@@ -61,7 +84,9 @@ export function TutorialSearch({
           <ExternalLink size={11} aria-hidden="true" className="opacity-60" />
         </a>
         <span className="text-[10.5px] text-muted">
-          Results are not reviewed by SUKURA — check the method against the steps above.
+          {curated
+            ? 'Chosen and watched by SUKURA. Follow the steps above if the video differs.'
+            : 'Results are not reviewed by SUKURA — check the method against the steps above.'}
         </span>
       </div>
 
@@ -80,8 +105,10 @@ export function TutorialSearch({
             />
           </div>
           <figcaption className="mt-1.5 max-w-[560px] text-[10.5px] leading-relaxed text-muted">
-            {videos[0].title} — {videos[0].channel}. Not reviewed by SUKURA; check it against the steps above before
-            following it.
+            {videos[0].title} — {videos[0].channel}.{' '}
+            {notes[videos[0].videoId] || (curated
+              ? 'Chosen and watched by SUKURA.'
+              : 'Not reviewed by SUKURA; check it against the steps above before following it.')}
           </figcaption>
         </figure>
       )}
@@ -110,6 +137,9 @@ export function TutorialSearch({
                   <span className="mt-0.5 block text-[10.5px] text-muted">
                     {v.channel} · YouTube
                   </span>
+                  {notes[v.videoId] && (
+                    <span className="mt-0.5 block text-[10.5px] leading-snug text-muted">{notes[v.videoId]}</span>
+                  )}
                 </span>
               </a>
             </li>

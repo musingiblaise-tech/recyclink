@@ -771,3 +771,19 @@ export function tx(fn) {
 }
 
 export const nowIso = () => new Date().toISOString();
+
+// Videos an administrator has watched and chosen for a project. A row here replaces the
+// search result, because someone at SUKURA has stood behind it.
+db.exec(`
+CREATE TABLE IF NOT EXISTS pathway_videos (
+  id INTEGER PRIMARY KEY,
+  pathway_id INTEGER NOT NULL REFERENCES transform_pathways(id) ON DELETE CASCADE,
+  video_id TEXT NOT NULL,
+  title TEXT NOT NULL,
+  channel TEXT,
+  note TEXT,
+  position INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_pathway_videos ON pathway_videos(pathway_id, position);
+`);

@@ -195,7 +195,7 @@ export default function TransformProject() {
             <div className="max-w-2xl">
               <p className="eyebrow">{pathway.materialName} · {pathway.product}</p>
               <h1 className="mt-2 font-display text-[26px] font-bold leading-[1.15] tracking-[-0.02em] sm:text-[33px]">{pathway.title}</h1>
-              <TutorialSearch title={pathway.title} material={pathway.materialName} product={pathway.product} skills={pathway.skills} />
+              <TutorialSearch slug={pathway.slug} title={pathway.title} material={pathway.materialName} product={pathway.product} skills={pathway.skills} />
               <p className="mt-3 text-[13.5px] leading-relaxed text-ink-2">{translation?.summary || pathway.summary}</p>
               <div className="mt-4"><MetaRow pathway={pathway} /></div>
               {pathway.reviewedBy && (

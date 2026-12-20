@@ -239,6 +239,45 @@ function loadPlan(req, res, next) {
 const tutorialCache = new Map();
 const TUTORIAL_TTL = 6 * 60 * 60_000;
 
+
+/* Curated tutorial videos. An administrator watches the video and attaches it, which is
+   the only way a video may appear as reviewed rather than as a search result. */
+router.get('/transform/pathways/:slug/videos', (req, res) => {
+  const pathway = get('SELECT id FROM transform_pathways WHERE slug = ?', str(req.params.slug, 80));
+  if (!pathway) return res.status(404).json({ error: 'That project does not exist.' });
+  const videos = all(
+    'SELECT id, video_id AS videoId, title, channel, note FROM pathway_videos WHERE pathway_id = ? ORDER BY position, id',
+    pathway.id
+  );
+  res.json({ videos, curated: videos.length > 0 });
+});
+
+router.post('/transform/pathways/:slug/videos', requireAuth, (req, res) => {
+  const user = currentUser(req);
+  if (!user || user.role !== 'admin') return res.status(403).json({ error: 'Administrators only.' });
+  const pathway = get('SELECT id FROM transform_pathways WHERE slug = ?', str(req.params.slug, 80));
+  if (!pathway) return res.status(404).json({ error: 'That project does not exist.' });
+  const videoId = str(req.body.videoId, 24);
+  if (!/^[A-Za-z0-9_-]{6,24}$/.test(videoId)) return res.status(400).json({ error: 'That video id is not valid.' });
+  const title = str(req.body.title, 200);
+  if (!title) return res.status(400).json({ error: 'A title is required.' });
+  const channel = str(req.body.channel, 120) || null;
+  const note = str(req.body.note, 400) || null;
+  const next = get('SELECT COALESCE(MAX(position), -1) + 1 AS p FROM pathway_videos WHERE pathway_id = ?', pathway.id).p;
+  run(
+    'INSERT INTO pathway_videos (pathway_id, video_id, title, channel, note, position, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    pathway.id, videoId, title, channel, note, next, nowIso()
+  );
+  res.status(201).json({ ok: true });
+});
+
+router.delete('/transform/pathways/:slug/videos/:id', requireAuth, (req, res) => {
+  const user = currentUser(req);
+  if (!user || user.role !== 'admin') return res.status(403).json({ error: 'Administrators only.' });
+  run('DELETE FROM pathway_videos WHERE id = ?', Number(req.params.id));
+  res.json({ ok: true });
+});
+
 router.get('/transform/tutorials', async (req, res) => {
   const key = process.env.YOUTUBE_API_KEY;
   const q = str(req.query.q, 160);
