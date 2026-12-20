@@ -1,6 +1,18 @@
 // Load .env before anything reads process.env. Missing file is not an error.
 try { process.loadEnvFile?.(); } catch { /* no .env in this checkout */ }
 
+// loadEnvFile never overwrites a variable that already exists, so a host that
+// injects AI_LLM_CHAIN wins over the file. That silently keeps revoked keys in
+// play, so say it out loud instead.
+try {
+  const line = fs.readFileSync(new URL('../.env', import.meta.url), 'utf8')
+    .split('\n').find((l) => l.startsWith('AI_LLM_CHAIN='));
+  const fileChain = line?.slice('AI_LLM_CHAIN='.length).trim();
+  if (fileChain && process.env.AI_LLM_CHAIN && fileChain !== process.env.AI_LLM_CHAIN) {
+    console.warn('[ai] AI_LLM_CHAIN is set in the environment and overrides .env; the keys in .env are not in use.');
+  }
+} catch { /* no .env to compare against */ }
+
 import express from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
