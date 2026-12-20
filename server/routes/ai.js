@@ -4,13 +4,14 @@ import { currentUser, requireAuth } from '../lib/auth.js';
 import { str, num, int, json } from '../lib/util.js';
 import { computeImpact } from '../lib/impact.js';
 import {
-  ASSISTANT_SYSTEM, chatCompletion, classifyImage, llmConfigured, llmLabel, providerChain, visionProvider,
+  ASSISTANT_SYSTEM, askModel, chatCompletion, classifyImage, llmConfigured, llmLabel, providerChain, visionProvider,
 } from '../lib/llm.js';
 
 const router = Router();
 
 const VISION_MODEL = 'sukura-colour-texture-v1';
 const translateProvider = () => process.env.TRANSLATE_PROVIDER || 'mymemory';
+const LANG_NAMES = { rw: 'Kinyarwanda', fr: 'French', sw: 'Swahili', ar: 'Modern Standard Arabic', en: 'English' };
 const SUBTYPES = {
   plastics: ['PET', 'HDPE', 'LDPE', 'PP', 'PVC', 'PS', 'Mixed plastics'],
   paper: ['Cardboard', 'Corrugated cardboard', 'Office paper', 'Newspaper', 'Mixed paper'],
@@ -378,72 +379,102 @@ router.post('/assistant', requireAuth, async (req, res) => {
   if (!question) return res.status(400).json({ error: 'Ask a question first.' });
   const q = question.toLowerCase();
   const citations = citationsFor(user, businessId);
-  let answer = '';
+  const sections = [];
   let data = null;
 
   const isMember = businessId
     ? !!get('SELECT 1 AS x FROM business_members WHERE business_id = ? AND user_id = ?', businessId, user.id)
     : false;
 
-  if (isMember && /(low|running out|reorder|stock)/.test(q)) {
+  // A question can ask for two things at once ("which listings get interest, and
+  // what should I restock"). Every matching intent contributes a section, so the
+  // answer covers the whole question instead of the first keyword it meets.
+  const collect = (rows) => {
+    if (!rows) return;
+    data = Array.isArray(data) ? data.concat(rows) : rows;
+  };
+  const cite = (label, link) => {
+    if (!citations.some((c) => c.label === label)) citations.unshift({ label, link });
+  };
+
+  if (isMember && /(low|running out|reorder|restock|stock)/.test(q)) {
     const items = all('SELECT name, quantity, unit, reorder_level FROM inventory WHERE business_id = ? AND quantity <= reorder_level', businessId);
-    data = items;
-    answer = items.length
+    collect(items);
+    sections.push(items.length
       ? `${items.length} inventory item${items.length > 1 ? 's are' : ' is'} at or below the reorder level:\n\n${items.map((i) => `• ${i.name}: ${i.quantity} ${i.unit} (reorder at ${i.reorder_level})`).join('\n')}\n\nRecord incoming material or raise a purchase when you are ready.`
-      : 'No inventory item is at its reorder level right now. Reorder levels are set per item in Inventory.';
-    citations.unshift({ label: 'Inventory', link: `/business/${businessId}/inventory` });
-  } else if (isMember && /(best|top|performing|views|selling)/.test(q)) {
+      : 'No inventory item is at its reorder level right now. Reorder levels are set per item in Inventory.');
+    cite('Inventory', `/business/${businessId}/inventory`);
+  }
+
+  if (isMember && /(best|top|performing|views|selling|interest|popular|enquir)/.test(q)) {
     const listings = all('SELECT title, views, status FROM listings WHERE business_id = ? ORDER BY views DESC LIMIT 5', businessId);
-    data = listings;
-    answer = listings.length
+    collect(listings);
+    sections.push(listings.length
       ? `Your most-viewed listings:\n\n${listings.map((l, i) => `${i + 1}. ${l.title} — ${l.views} views (${l.status})`).join('\n')}\n\nViews are recorded when a listing page opens. Listings with recent photos and a stated quality grade usually get more enquiries.`
-      : 'You have no listings yet, so there is no performance data to compare.';
-    citations.unshift({ label: 'Listings', link: `/business/${businessId}/listings` });
-  } else if (isMember && /(not selling|no interest|slow|improve|better)/.test(q)) {
+      : 'You have no listings yet, so there is no performance data to compare.');
+    cite('Listings', `/business/${businessId}/listings`);
+  }
+
+  if (isMember && /(not selling|no interest|slow|improve|better)/.test(q)) {
     const listings = all('SELECT title, views, status FROM listings WHERE business_id = ? ORDER BY views ASC LIMIT 3', businessId);
-    data = listings;
-    answer = listings.length
+    collect(listings);
+    sections.push(listings.length
       ? `These listings have the fewest views: ${listings.map((l) => `${l.title} (${l.views})`).join(', ')}.\n\nCheck three things: the first photo in daylight, a stated quantity and grade, and a price or a clear "request quotes" setting. If the material is mixed, say so — buyers filter on quality.`
-      : 'There are no listings to review yet. Create your first listing to start collecting performance data.';
-    citations.unshift({ label: 'Listings', link: `/business/${businessId}/listings` });
-  } else if (/(price|pricing|worth|value|how much)/.test(q)) {
+      : 'There are no listings to review yet. Create your first listing to start collecting performance data.');
+    cite('Listings', `/business/${businessId}/listings`);
+  }
+
+  if (/(price|pricing|worth|value|how much)/.test(q)) {
+    const word = q.replace(/[^a-z ]/g, '').split(' ').find((w) => w.length > 4) || 'plastic';
     const category = get("SELECT * FROM categories WHERE division='material' AND (lower(name) LIKE ? OR slug LIKE ?) LIMIT 1",
-      `%${q.replace(/[^a-z ]/g, '').split(' ').find((w) => w.length > 4) || 'plastic'}%`,
-      `%${q.replace(/[^a-z ]/g, '').split(' ').find((w) => w.length > 4) || 'plastic'}%`);
+      `%${word}%`, `%${word}%`);
     if (category) {
       const rows = all("SELECT price FROM listings WHERE status='active' AND category_id = ? AND price IS NOT NULL", category.id);
-      data = rows;
-      answer = rows.length >= 3
+      collect(rows);
+      sections.push(rows.length >= 3
         ? `There are ${rows.length} active asking prices in ${category.name} on SUKURA. Asking prices are not transaction prices. Use the price insight tool on a listing to see the median and the number of completed transactions behind it.`
-        : `Only ${rows.length} active asking price${rows.length === 1 ? '' : 's'} exist for ${category.name}. That is not enough to describe a market price. Record more listings or completed transactions first.`;
-      citations.unshift({ label: 'Price insight', link: `/ai?tab=price` });
+        : `Only ${rows.length} active asking price${rows.length === 1 ? '' : 's'} exist for ${category.name}. That is not enough to describe a market price. Record more listings or completed transactions first.`);
+      cite('Price insight', '/ai?tab=price');
     } else {
-      answer = 'Tell me the material category and I will check what SUKURA actually records. I will not quote a price that is not backed by records.';
+      sections.push('Tell me the material category and I will check what SUKURA actually records. I will not quote a price that is not backed by records.');
     }
-  } else if (/(supplier|source|find material|buy)/.test(q)) {
-    const category = get("SELECT * FROM categories WHERE lower(name) LIKE ? LIMIT 1", `%${q.split(' ').find((w) => w.length > 4) || 'plastic'}%`);
+  }
+
+  if (/(supplier|source|find material|buy)/.test(q)) {
+    const word = q.split(' ').find((w) => w.length > 4) || 'plastic';
+    const category = get('SELECT * FROM categories WHERE lower(name) LIKE ? LIMIT 1', `%${word}%`);
     const rows = category
       ? all("SELECT COUNT(*) n, COUNT(DISTINCT seller_id) suppliers FROM listings WHERE status='active' AND category_id = ?", category.id)
       : null;
-    data = rows;
-    answer = rows && rows.n
+    collect(rows);
+    sections.push(rows && rows.n
       ? `${rows.n} active listings from ${rows.suppliers} suppliers are recorded in ${category.name}. Open the marketplace with that category selected and filter by province and quality.`
-      : 'I could not match that request to an active category. Browse the marketplace categories, or ask with the material name (for example "PET", "cardboard" or "denim offcuts").';
-    citations.unshift({ label: 'Marketplace', link: '/marketplace' });
-  } else if (/(description|listing|write|photo)/.test(q)) {
-    answer = 'Use the listing composer: enter the material, quantity, unit, condition and quality, then choose "Draft with SUKURA AI". It writes a description from your own details, which you can edit. Photos taken in daylight against a plain background give buyers the clearest signal.';
-    citations.unshift({ label: 'Create a listing', link: '/sell' });
-  } else if (/(verify|verification|badge)/.test(q)) {
-    answer = 'Business verification is a manual review. Submit the document name and reference in Business → Verification. An administrator reviews it; only then does the badge appear. SUKURA does not award verification automatically.';
-    citations.unshift({ label: 'Verification', link: businessId ? `/business/${businessId}/verification` : '/help#verification' });
-  } else if (/(impact|carbon|co2|environment)/.test(q)) {
-    const totals = get('SELECT COALESCE(SUM(quantity),0) qty, COALESCE(SUM(co2e_kg),0) co2 FROM impact_records WHERE user_id = ?', user.id);
-    data = totals;
-    answer = `Your account has ${Math.round(totals.qty)} kg recorded from completed transactions, with an estimated ${Math.round(totals.co2 * 10) / 10} kg CO₂e avoided. These are estimates from recorded weight and category factors, and they are not audited credits. Open Impact to see the methodology and which records are verified.`;
-    citations.unshift({ label: 'Your impact', link: '/impact' });
-  } else {
-    answer = 'I can work with your own records: inventory levels, listing performance, offers, pricing evidence, suppliers and impact. Try asking "which inventory is running low", "which listings get the fewest views", or "what do we actually record for cardboard prices".';
+      : 'I could not match that request to an active category. Browse the marketplace categories, or ask with the material name (for example "PET", "cardboard" or "denim offcuts").');
+    cite('Marketplace', '/marketplace');
   }
+
+  if (/(description|write a|write my|photo)/.test(q)) {
+    sections.push('Use the listing composer: enter the material, quantity, unit, condition and quality, then choose "Draft with SUKURA AI". It writes a description from your own details, which you can edit. Photos taken in daylight against a plain background give buyers the clearest signal.');
+    cite('Create a listing', '/sell');
+  }
+
+  if (/(verify|verification|badge)/.test(q)) {
+    sections.push('Business verification is a manual review. Submit the document name and reference in Business → Verification. An administrator reviews it; only then does the badge appear. SUKURA does not award verification automatically.');
+    cite('Verification', businessId ? `/business/${businessId}/verification` : '/help#verification');
+  }
+
+  if (/(impact|carbon|co2|environment)/.test(q)) {
+    const totals = get('SELECT COALESCE(SUM(quantity),0) qty, COALESCE(SUM(co2e_kg),0) co2 FROM impact_records WHERE user_id = ?', user.id);
+    collect(totals);
+    sections.push(`Your account has ${Math.round(totals.qty)} kg recorded from completed transactions, with an estimated ${Math.round(totals.co2 * 10) / 10} kg CO₂e avoided. These are estimates from recorded weight and category factors, and they are not audited credits. Open Impact to see the methodology and which records are verified.`);
+    cite('Your impact', '/impact');
+  }
+
+  if (!sections.length) {
+    sections.push('I can work with your own records: inventory levels, listing performance, offers, pricing evidence, suppliers and impact. Try asking "which inventory is running low", "which listings get the fewest views", or "what do we actually record for cardboard prices".');
+  }
+
+  let answer = sections.join('\n\n');
 
   let provider = 'sukura-rules';
   let note = 'Answered from your authorised records with a deterministic rules engine. No external model is configured on this deployment.';
@@ -451,7 +482,11 @@ router.post('/assistant', requireAuth, async (req, res) => {
   if (llmConfigured()) {
     try {
       const grounding = JSON.stringify({ draft: answer, records: data, sources: citations }).slice(0, 4000);
-      const reply = await askModel(question, grounding);
+      // The interface language decides the reply language. Without this the model
+      // drifts into the language of the records it happens to be reading.
+      const replyLang = LANG_NAMES[req.body.lang] ? req.body.lang : (user.language || 'en');
+      const system = `${ASSISTANT_SYSTEM} The reader's interface is in ${LANG_NAMES[replyLang]}; write the whole answer in ${LANG_NAMES[replyLang]}.`;
+      const reply = await askModel(question, grounding, system);
       if (reply?.answer) {
         answer = reply.answer;
         provider = reply.provider;
@@ -485,6 +520,36 @@ router.post('/translate', async (req, res) => {
   const to = ['en', 'rw', 'fr', 'sw', 'ar'].includes(req.body.to) ? req.body.to : 'fr';
   if (!text) return res.status(400).json({ error: 'Enter text to translate.' });
   if (from === to) return res.json({ translation: text, provider: 'none', note: 'Source and target language are the same.' });
+
+  // The model first: it handles Kinyarwanda, which MyMemory has no pair for, and
+  // it answers in about 400 ms where MyMemory takes over a second.
+  if (llmConfigured()) {
+    const messages = [
+      {
+        role: 'system',
+        content: [
+          `You translate text for SUKURA, a circular-economy marketplace in Rwanda, from ${LANG_NAMES[from] || from} into ${LANG_NAMES[to] || to}.`,
+          'Translate meaning, not words. Keep numbers, units, prices, grades, product names and place names unchanged.',
+          'Use the vocabulary a trader would use. Return only the translation, with no commentary or quotes.',
+        ].join(' '),
+      },
+      { role: 'user', content: text },
+    ];
+    for (const provider of providerChain()) {
+      try {
+        const translated = await chatCompletion(provider, messages, { maxTokens: 1200, temperature: 0 });
+        if (translated && translated.trim()) {
+          return res.json({
+            translation: translated.trim(),
+            provider: provider.name,
+            note: 'Machine translation by a language model. Review technical terms, grades and numbers before publishing.',
+          });
+        }
+      } catch (err) {
+        console.error(`[ai] translation via ${provider.name} failed: ${err.message}`);
+      }
+    }
+  }
 
   if (translateProvider() === 'mymemory' && to !== 'rw' && from !== 'rw') {
     try {
