@@ -1,0 +1,108 @@
+// Load .env before anything reads process.env. Missing file is not an error.
+try { process.loadEnvFile?.(); } catch { /* no .env in this checkout */ }
+
+import express from 'express';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { uploadsDir } from './lib/upload.js';
+import { sweepSessions } from './lib/auth.js';
+import { ensureReferenceData } from './lib/reference-data.js';
+
+import authRoutes from './routes/auth.js';
+import catalogRoutes from './routes/catalog.js';
+import tradeRoutes from './routes/trade.js';
+import businessRoutes from './routes/business.js';
+import fashionRoutes from './routes/fashion.js';
+import reelsRoutes from './routes/reels.js';
+import logisticsRoutes from './routes/logistics.js';
+import impactRoutes from './routes/impact.js';
+import intelligenceRoutes from './routes/intelligence.js';
+import aiRoutes from './routes/ai.js';
+import transformRoutes from './routes/transform.js';
+import setupRoutes from './routes/setup.js';
+import i18nRoutes from './routes/i18n.js';
+import adminRoutes from './routes/admin.js';
+import publicRoutes from './routes/public.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const app = express();
+const PORT = process.env.PORT || 12001;
+
+app.disable('x-powered-by');
+app.set('trust proxy', 1);
+app.use(express.json({ limit: '2mb' }));
+app.use(express.urlencoded({ extended: true, limit: '2mb' }));
+
+const CSP = [
+  "default-src 'self'",
+  "img-src 'self' data: blob:",
+  "media-src 'self' blob:",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "script-src 'self'",
+  "connect-src 'self'",
+  "font-src 'self' data: https://fonts.gstatic.com",
+  // The Transform academy embeds external tutorials through the no-cookie
+  // player, and only after the reader presses play.
+  "frame-src https://www.youtube-nocookie.com",
+  "frame-ancestors 'self'",
+  "base-uri 'self'",
+  "form-action 'self'",
+].join('; ');
+
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  // The dev server injects inline scripts for HMR, so the policy is production-only.
+  if (process.env.NODE_ENV === 'production') res.setHeader('Content-Security-Policy', CSP);
+  next();
+});
+
+app.use('/uploads', express.static(uploadsDir, { maxAge: '7d' }));
+
+app.get('/api/health', (_req, res) => res.json({ ok: true, service: 'sukura-api', time: new Date().toISOString() }));
+
+app.use('/api/setup', setupRoutes);
+app.use('/api/i18n', i18nRoutes);
+app.use('/api/auth', authRoutes);
+app.use('/api', catalogRoutes);
+app.use('/api', tradeRoutes);
+app.use('/api', businessRoutes);
+app.use('/api', fashionRoutes);
+app.use('/api', reelsRoutes);
+app.use('/api', logisticsRoutes);
+app.use('/api/impact', impactRoutes);
+app.use('/api/intelligence', intelligenceRoutes);
+app.use('/api/ai', aiRoutes);
+app.use('/api', transformRoutes);
+app.use('/api/admin', adminRoutes);
+app.use('/api', publicRoutes);
+
+app.use('/api', (_req, res) => res.status(404).json({ error: 'Endpoint not found.' }));
+
+if (process.env.NODE_ENV === 'production') {
+  const dist = path.join(__dirname, '..', 'dist');
+  if (fs.existsSync(dist)) {
+    app.use(express.static(dist, { maxAge: '1h', index: false }));
+    app.get('*', (_req, res) => res.sendFile(path.join(dist, 'index.html')));
+  }
+}
+
+app.use((err, _req, res, _next) => {
+  const status = err.status || (err.code === 'LIMIT_FILE_SIZE' ? 413 : 500);
+  if (status >= 500) console.error(err);
+  res.status(status).json({ error: err.message || 'Something went wrong. Please try again.' });
+});
+
+sweepSessions();
+setInterval(sweepSessions, 6 * 3600 * 1000);
+
+// Categories, settings and the transformation catalogue are platform data, not
+// sample data, so every boot makes sure they exist.
+ensureReferenceData();
+
+app.listen(PORT, '0.0.0.0', () => {
+  console.log(`SUKURA API listening on :${PORT}`);
+});
