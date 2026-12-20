@@ -165,7 +165,7 @@
 
   .input, .select, .textarea {
     width: 100%;
-    background: #fff;
+    background: var(--color-paper);
     border: 1px solid var(--color-line-2);
     border-radius: 8px;
     padding: 9px 12px;
@@ -204,12 +204,12 @@
   .error-text { font-size: 12px; color: #b3261e; margin-top: 5px; }
 
   .card {
-    background: #fff;
+    background: var(--color-paper);
     border: 1px solid var(--color-line);
     border-radius: 10px;
     box-shadow: var(--shadow-card);
   }
-  .panel { background: #fff; border: 1px solid var(--color-line); border-radius: 10px; }
+  .panel { background: var(--color-paper); border: 1px solid var(--color-line); border-radius: 10px; }
   .panel-head {
     display: flex;
     align-items: center;
@@ -304,3 +304,47 @@
     * { transition-duration: 0.01ms !important; }
   }
 }
+
+/* ------------------------------------------------------------------ dark theme
+   The palette is defined as CSS variables by @theme, so a theme is a variable
+   swap rather than a second set of utilities. Only the surfaces, text and borders
+   change: the forest and brand greens stay as they are, because they carry the
+   identity and already sit on dark ground in the header, footer and hero. */
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --color-ink: #e8efe9;
+  --color-ink-2: #bdc8c0;
+  --color-muted: #8a978f;
+  --color-line: #25322b;
+  --color-line-2: #33453a;
+  --color-cream: #0b1310;
+  --color-sand: #131c18;
+  --color-paper: #101815;
+  --color-brand-100: #102e20;
+  --color-brand-50: #0d2418;
+}
+
+[data-theme='dark'] .bg-white { background-color: var(--color-paper); }
+[data-theme='dark'] .bg-white\/95 { background-color: color-mix(in srgb, var(--color-paper) 95%, transparent); }
+
+/* Forest shades double as heading colours on light ground. On dark ground they
+   would disappear, so text in those shades lifts while backgrounds keep the brand. */
+[data-theme='dark'] :is(.text-forest-950, .text-forest-900, .text-forest-800, .text-forest-700) {
+  color: #dce8dd;
+}
+[data-theme='dark'] :is(.text-brand-700, .text-brand-600) { color: #7fd39a; }
+[data-theme='dark'] :is(.hover\:text-forest-800:hover, .hover\:text-brand-700:hover) { color: #a8e2ba; }
+
+[data-theme='dark'] img:not([data-keep-bright]) { filter: brightness(0.92); }
+
+/* Native controls keep their own light background unless they are told otherwise. */
+[data-theme='dark'] :is(input, select, textarea) {
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+  border-color: var(--color-line-2);
+}
+[data-theme='dark'] :is(input, select, textarea)::placeholder { color: var(--color-muted); }
+[data-theme='dark'] option { background-color: var(--color-paper); color: var(--color-ink); }
+[data-theme='dark'] .btn-white { background: #f3f5f2; color: #0c2a20; }
+[data-theme='dark'] :is(.card, .panel) { box-shadow: none; }

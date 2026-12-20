@@ -109,8 +109,8 @@ export default function Home() {
             action={<Link to="/marketplace" className="btn btn-outline btn-pill btn-sm h-9 px-4">{t('actions.exploreAll')} <ArrowRight size={14} className="flip-x" /></Link>}
           />
           <div className="mt-8 grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-4">
-            <DivisionCard index="01" title={t('nav.marketplace')} description={t('div.marketplace')} image="/img/prod-blocks.jpg" to="/marketplace" tone="#1a7f3c" icon={<ShoppingBag size={17} />} />
-            <DivisionCard index="02" title={t('nav.business')} description={t('div.business')} image="/img/div-business.jpg" to="/business" tone="#2563eb" icon={<BarChart3 size={17} />} />
+            <DivisionCard index="01" title={t('nav.marketplace')} description={t('div.marketplace')} image="/img/div-market.jpg" to="/marketplace" tone="#1a7f3c" icon={<ShoppingBag size={17} />} />
+            <DivisionCard index="02" title={t('nav.business')} description={t('div.business')} image="/img/ed-truck.jpg" to="/business" tone="#2563eb" icon={<BarChart3 size={17} />} />
             <DivisionCard index="03" title={t('nav.intelligence')} description={t('div.intelligence')} image="/img/div-intelligence.jpg" to="/intelligence" tone="#0c2a20" icon={<Cpu size={17} />} />
             <DivisionCard index="04" title={t('nav.reels')} description={t('div.reels')} image="/img/div-reels.jpg" to="/reels" tone="#d23b52" icon={<Play size={17} />} />
           </div>

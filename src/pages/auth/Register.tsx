@@ -12,7 +12,6 @@ const TYPES = [
   ['individual', 'Individual', 'Buy, sell and track your own activity'],
   ['collector', 'Collector', 'Register material you gather and sell it by weight'],
   ['business', 'Business', 'Inventory, sales, purchasing and a team workspace'],
-  ['designer', 'Designer', 'A studio profile, collections and textile sourcing'],
   ['logistics', 'Logistics provider', 'Receive collection requests and quote for transport'],
 ];
 

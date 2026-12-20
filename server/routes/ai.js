@@ -230,7 +230,7 @@ router.post('/identify', async (req, res) => {
 });
 
 router.post('/describe', requireAuth, (req, res) => {
-  const kind = ['material', 'product', 'fashion'].includes(req.body.kind) ? req.body.kind : 'material';
+  const kind = ['material', 'product'].includes(req.body.kind) ? req.body.kind : 'material';
   const title = str(req.body.title, 160);
   const category = str(req.body.category, 80);
   const subtype = str(req.body.subtype, 80);
@@ -250,7 +250,7 @@ router.post('/describe', requireAuth, (req, res) => {
     lines.push('Suitable for buyers who can arrange collection or delivery; inspection before purchase is welcome.');
     if (district) lines.push(`Located in ${district}, Rwanda.`);
   } else {
-    lines.push(`${kind === 'fashion' ? 'Made from recovered or surplus textile materials' : 'Produced from recovered materials'}, finished by hand in small batches.`);
+    lines.push('Produced from recovered materials, finished by hand in small batches.');
     if (condition) lines.push(`Condition: ${condition}.`);
     lines.push('Each piece is checked before dispatch; small variations are part of the material story.');
     if (district) lines.push(`Made in ${district}, Rwanda.`);

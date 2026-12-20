@@ -18,6 +18,8 @@ function buildFilters(req) {
   const since = rangeStart(range);
   const where = ["l.status = 'active'"];
   const params = [];
+  // The fashion division is retired; its legacy rows must not surface in market analysis.
+  where.push("c.division <> 'fashion'");
   if (since) { where.push('l.created_at >= ?'); params.push(since); }
   if (req.query.category) { where.push('c.slug = ?'); params.push(req.query.category); }
   if (req.query.province) { where.push('l.province = ?'); params.push(req.query.province); }
