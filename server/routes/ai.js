@@ -4,7 +4,7 @@ import { currentUser, requireAuth } from '../lib/auth.js';
 import { str, num, int, json } from '../lib/util.js';
 import { computeImpact } from '../lib/impact.js';
 import {
-  ASSISTANT_SYSTEM, askModel, chatCompletion, classifyImage, llmConfigured, llmLabel, providerChain, visionProvider,
+  ASSISTANT_SYSTEM, askModel, chatCompletion, classifyImage, llmConfigured, llmLabel, providerHealth, providerChain, visionProvider,
 } from '../lib/llm.js';
 
 const router = Router();
