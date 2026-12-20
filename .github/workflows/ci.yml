@@ -17,3 +17,5 @@ jobs:
         run: npm run build
       - name: Server syntax
         run: for f in $(git ls-files 'server/**/*.js'); do node --check "$f" || exit 1; done
+      - name: Critical-path tests
+        run: npm test
