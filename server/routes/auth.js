@@ -5,11 +5,32 @@ import {
   currentUser, publicUser, requireAuth, rateLimit, clearRateLimit,
 } from '../lib/auth.js';
 import { uid, slugify, str, emailOk, audit } from '../lib/util.js';
-import { sendMail, mailConfigured } from '../lib/mail.js';
+import { sendMail, mailConfigured, esc } from '../lib/mail.js';
 
 const router = Router();
 
-router.post('/register', (req, res) => {
+const appBase = () => process.env.APP_URL || 'http://localhost:12000';
+
+// One verification link per user at a time: issuing a new one retires the old,
+// so a forwarded email cannot be used after the address was confirmed.
+async function sendVerification(user) {
+  const token = uid('ver_');
+  run('UPDATE email_verifications SET used = 1 WHERE user_id = ? AND used = 0', user.id);
+  run('INSERT INTO email_verifications (token, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)',
+    token, user.id, new Date(Date.now() + 48 * 3600_000).toISOString(), nowIso());
+  const link = `${appBase()}/verify?token=${token}`;
+  const mail = await sendMail({
+    to: user.email,
+    subject: 'Confirm your SUKURA email address',
+    text: `Hello ${user.name},\n\nConfirm this address to finish setting up your SUKURA account. The link works for 48 hours.\n\n${link}\n\nIf you did not create a SUKURA account, ignore this message and nothing happens.`,
+    html: `<p>Hello ${esc(user.name)},</p><p>Confirm this address to finish setting up your SUKURA account. The link works for 48 hours.</p><p><a href="${esc(link)}">Confirm my email address</a></p><p>If you did not create a SUKURA account, ignore this message and nothing happens.</p>`,
+  });
+  if (!mail.ok) console.error('[mail] verification not delivered:', mail.error);
+  return { mail, token };
+}
+
+router.post('/register', async (req, res) => {
+
   const ip = req.ip;
   if (!rateLimit(`register:${ip}`, 10, 3600_000)) {
     return res.status(429).json({ error: 'Too many attempts. Please try again later.' });
@@ -57,7 +78,49 @@ router.post('/register', (req, res) => {
   res.setHeader('Set-Cookie', sessionCookie(token, expires));
   audit(userId, 'user.register', 'user', userId, { accountType }, ip);
   const user = get('SELECT * FROM users WHERE id = ?', userId);
-  res.status(201).json({ user: publicUser({ ...user, business: businessId ? get('SELECT * FROM businesses WHERE id = ?', businessId) : null }) });
+
+  // The account is usable immediately; confirming the address only proves the
+  // person can receive mail at it, so the response does not wait for the send.
+  const verification = await sendVerification(user);
+  res.status(201).json({
+    user: publicUser({ ...user, business: businessId ? get('SELECT * FROM businesses WHERE id = ?', businessId) : null }),
+    verificationSent: verification.mail.ok,
+    verificationTransport: verification.mail.transport,
+    // Without a mail provider nobody outside this machine can read the link.
+    verificationToken: mailConfigured() ? undefined : verification.token,
+  });
+});
+
+router.post('/verify-email', (req, res) => {
+  const token = str(req.body.token, 120);
+  if (!token) return res.status(400).json({ error: 'This confirmation link is incomplete.' });
+  const row = get('SELECT * FROM email_verifications WHERE token = ? AND used = 0', token);
+  if (!row) return res.status(400).json({ error: 'This link has already been used or is not valid.' });
+  if (row.expires_at < nowIso()) return res.status(400).json({ error: 'This link has expired. Ask for a new one from your account settings.' });
+  run('UPDATE users SET email_verified = 1, updated_at = ? WHERE id = ?', nowIso(), row.user_id);
+  run('UPDATE email_verifications SET used = 1 WHERE token = ?', token);
+  audit(row.user_id, 'user.email_verified', 'user', row.user_id, null, req.ip);
+  res.json({ ok: true });
+});
+
+router.post('/resend-verification', requireAuth, async (req, res) => {
+  const user = currentUser(req);
+  if (user.email_verified) return res.status(409).json({ error: 'This address is already confirmed.' });
+  if (!rateLimit(`verify:${user.id}`, 3, 3600_000)) {
+    return res.status(429).json({ error: 'Three messages were already sent in the last hour. Try again later.' });
+  }
+  const { mail, token } = await sendVerification(user);
+  if (!mail.ok) {
+    return res.status(502).json({ error: `The message could not be sent: ${mail.error}` });
+  }
+  res.json({
+    ok: true,
+    transport: mail.transport,
+    verificationToken: mailConfigured() ? undefined : token,
+    message: mailConfigured()
+      ? 'Confirmation sent. Check your inbox, including the spam folder.'
+      : 'Mail is not configured here, so the link was written to server/data/outbox.log.',
+  });
 });
 
 router.post('/login', (req, res) => {
@@ -146,14 +209,16 @@ router.post('/forgot-password', async (req, res) => {
   run('INSERT INTO password_resets (token, user_id, expires_at) VALUES (?, ?, ?)',
     token, user.id, new Date(Date.now() + 3600_000).toISOString());
 
-  const base = process.env.APP_URL || 'http://localhost:12000';
-  const link = `${base}/signin?reset=${token}`;
+  const link = `${appBase()}/signin?reset=${token}`;
   const mail = await sendMail({
     to: email,
     subject: 'Reset your SUKURA password',
     text: `Hello ${user.name},\n\nUse this link to choose a new password. It expires in one hour and can be used once.\n\n${link}\n\nIf you did not ask for this, ignore the message — your password stays unchanged.`,
-    html: `<p>Hello ${user.name},</p><p>Use this link to choose a new password. It expires in one hour and can be used once.</p><p><a href="${link}">Reset your password</a></p><p>If you did not ask for this, ignore the message — your password stays unchanged.</p>`,
+    html: `<p>Hello ${esc(user.name)},</p><p>Use this link to choose a new password. It expires in one hour and can be used once.</p><p><a href="${esc(link)}">Reset your password</a></p><p>If you did not ask for this, ignore the message — your password stays unchanged.</p>`,
   });
+  // A failed send is recorded in mail_deliveries and shown to administrators;
+  // the person asking still gets the neutral answer so the endpoint cannot be
+  // used to discover which addresses have accounts.
   if (!mail.ok) console.error('[mail] password reset not delivered:', mail.error);
 
   // Without a mail provider the link is only visible to the operator, so the

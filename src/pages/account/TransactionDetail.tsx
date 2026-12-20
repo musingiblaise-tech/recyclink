@@ -7,6 +7,7 @@ import { useToast } from '../../lib/toast';
 import { dateTime, money, num, unitLabel, weight } from '../../lib/format';
 import { AccountShell } from '../../components/AccountShell';
 import { Chip, ErrorState, Field, LoadingBlock, Modal, Spinner } from '../../components/ui';
+import { PaymentPanel, type Payment, type PaymentConfig } from '../../components/PaymentPanel';
 
 type Event = { id: number; status: string; note: string; created_at: string };
 type Tx = {
@@ -22,6 +23,9 @@ type Detail = {
   counterparty: { name: string; publicId: string; businessId: number | null; businessName: string | null; businessSlug: string | null } | null;
   review: { rating: number; body: string; createdAt: string } | null;
   canReview: boolean;
+  payment: Payment | null;
+  paymentConfig: PaymentConfig;
+  viewerRole: 'buyer' | 'seller' | 'admin';
 };
 
 const LABELS: Record<string, string> = {
@@ -136,6 +140,15 @@ export default function TransactionDetail() {
             </div>
           </section>
 
+
+          <PaymentPanel
+            payment={data.payment}
+            config={data.paymentConfig}
+            transactionStatus={data.transaction.status}
+            viewerRole={data.viewerRole}
+            transactionId={data.transaction.publicId}
+            onChange={load}
+          />
 
           {(data.canReview || data.review) && data.counterparty && (
             <section className="rounded-[7px] border border-line bg-white p-5">

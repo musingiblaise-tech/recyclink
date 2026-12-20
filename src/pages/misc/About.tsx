@@ -70,9 +70,9 @@ export default function About() {
           <dl className="grid gap-4 sm:grid-cols-2">
             {[
               ['Working now', 'Accounts, listings, offers, transactions, inventory, sales, expenses, collection requests, quotations, reels, fashion profiles, reports and administration.'],
-              ['Connected externally', 'Machine translation through a public API. Everything else runs on this deployment.'],
-              ['Not connected', 'Payments, customs clearance, live GPS, laboratory grading and external statistical datasets.'],
-              ['Next', 'Field verification of grades, a payment partner, and district-level collection routing.'],
+              ['Connected externally', 'Machine translation through a public API, and mobile money payment collection through Paypack once credentials are configured. Everything else runs on this deployment.'],
+              ['Not connected', 'Customs clearance, live GPS, laboratory grading and external statistical datasets.'],
+              ['Next', 'Field verification of grades and district-level collection routing.'],
             ].map(([term, body]) => (
               <div key={term} className="rounded-[6px] border border-line bg-white p-4">
                 <dt className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-muted">{term}</dt>

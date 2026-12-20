@@ -5,6 +5,7 @@ import { LISTING_SELECT, mapListing } from '../lib/serialize.js';
 import { uid, str, num, int, audit, notify, paginate, json, setting } from '../lib/util.js';
 import { upload } from '../lib/upload.js';
 import { thumbFor } from '../lib/transform-media.js';
+import { listingWhere, searchTextFor } from '../lib/search.js';
 
 const router = Router();
 
@@ -36,9 +37,10 @@ router.get('/listings', (req, res) => {
   const params = [];
   const q = str(req.query.q, 120);
   if (q) {
-    where.push('(lower(l.title) LIKE ? OR lower(l.description) LIKE ? OR lower(l.subtype) LIKE ? OR lower(l.tags) LIKE ?)');
-    const like = `%${q.toLowerCase()}%`;
-    params.push(like, like, like, like);
+    // The same lexicon the search page uses, so "amapoto" filters by meaning here too.
+    const match = listingWhere(q);
+    if (match.sql) { where.push(match.sql); params.push(...match.params); }
+    else return res.json({ listings: [], total: 0, page, pages: 0, facets: { provinces: [], categories: [] } });
   }
   if (req.query.kind) { where.push('l.kind = ?'); params.push(req.query.kind); }
   if (req.query.category) {
@@ -179,6 +181,8 @@ router.post('/listings', requireAuth, (req, res) => {
   (req.body.images || []).slice(0, 6).forEach((url, i) => {
     if (typeof url === 'string') run('INSERT INTO listing_images (listing_id, url, sort) VALUES (?, ?, ?)', id, url, i);
   });
+  const created = get('SELECT * FROM listings WHERE id = ?', id);
+  run('UPDATE listings SET search_text = ? WHERE id = ?', searchTextFor(created), id);
   audit(user.id, 'listing.create', 'listing', id, { kind: req.body.kind }, req.ip);
   res.status(201).json({ listing: mapListing(get(`${LISTING_SELECT} WHERE l.id = ?`, id)) });
 });
@@ -222,6 +226,7 @@ router.patch('/listings/:publicId', requireAuth, (req, res) => {
   if (!fields.length) return res.status(400).json({ error: 'No changes submitted.' });
   set('updated_at', nowIso());
   run(`UPDATE listings SET ${fields.join(', ')} WHERE id = ?`, ...values, row.id);
+  run('UPDATE listings SET search_text = ? WHERE id = ?', searchTextFor(get('SELECT * FROM listings WHERE id = ?', row.id)), row.id);
   audit(user.id, 'listing.update', 'listing', row.id, null, req.ip);
   res.json({ listing: mapListing(get(`${LISTING_SELECT} WHERE l.id = ?`, row.id)) });
 });
@@ -331,18 +336,6 @@ router.get('/home', (_req, res) => {
       impactMethodology: '/impact#methodology',
       announcement: setting('announcement', null),
     },
-  });
-});
-
-router.get('/search', (req, res) => {
-  const q = str(req.query.q, 120);
-  if (!q) return res.json({ listings: [], businesses: [], designers: [], reels: [] });
-  const like = `%${q.toLowerCase()}%`;
-  res.json({
-    listings: all(`${LISTING_SELECT} WHERE l.status='active' AND (lower(l.title) LIKE ? OR lower(l.description) LIKE ? OR lower(l.tags) LIKE ?) LIMIT 8`, like, like, like).map(mapListing),
-    businesses: all(`SELECT * FROM businesses WHERE status='active' AND (lower(name) LIKE ? OR lower(industry) LIKE ? OR lower(description) LIKE ?) LIMIT 5`, like, like, like),
-    designers: all(`SELECT * FROM designers WHERE (lower(brand) LIKE ? OR lower(bio) LIKE ?) LIMIT 4`, like, like),
-    reels: all(`SELECT r.*, u.name AS creator_name FROM reels r JOIN users u ON u.id=r.creator_id WHERE r.status='published' AND (lower(r.title) LIKE ? OR lower(r.description) LIKE ?) LIMIT 4`, like, like),
   });
 });
 

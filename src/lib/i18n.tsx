@@ -144,6 +144,17 @@ const en: Record<string, string> = {
   'div.business': 'Inventory, sales, purchasing and analytics.',
   'div.intelligence': 'Market data, trends and exportable reports.',
   'div.reels': 'Video discovery from real businesses.',
+  'search.title': 'Search SUKURA', 'search.placeholder': 'Materials, products, businesses, designers…',
+  'search.intro': 'One box for the whole platform: materials and products, businesses, designers, reels, collections, transport providers and transformation guides. Type in English, Kinyarwanda, French, Swahili or Arabic.',
+  'search.reading': 'Read as', 'search.alsoMatching': 'Also matching', 'search.translatedFrom': 'Translated from {lang}:',
+  'search.saveSearch': 'Save this search', 'search.savedToast': 'Saved. You will find it on this page.',
+  'search.recent': 'Recent searches', 'search.didYouMean': 'Did you mean',
+  'search.noResultsTitle': 'Nothing matched “{query}”',
+  'search.noResultsBody': 'Try fewer words, the material in another language, or browse a category.',
+  'search.all': 'Everything', 'search.listings': 'Materials and products', 'search.businesses': 'Businesses',
+  'search.designers': 'Designers', 'search.reels': 'Reels', 'search.collections': 'Collections',
+  'search.logistics': 'Transport', 'search.guides': 'Transformation guides',
+  'search.capped': 'Showing the 300 closest matches. Add a word to narrow it.',
 };
 
 const rw: Record<string, string> = {
@@ -269,6 +280,17 @@ const rw: Record<string, string> = {
   'div.business': 'Ububiko, kugurisha, kugura n’isesengura.',
   'div.intelligence': 'Amakuru y’isoko, imigendekere n’raporo zishobora koherezwa.',
   'div.reels': 'Videwo zivumbura ibikorwa by’ibigo nyakuri.',
+  'search.title': 'Shakisha muri SUKURA', 'search.placeholder': 'Ibikoresho, ibicuruzwa, ibigo, abakora imyambaro…',
+  'search.intro': 'Ahantu hamwe ku ikuburira ryose: ibikoresho n\'ibicuruzwa, ibigo, abakora imyambaro, reels, amakoraniro, abatwara ibintu n\'ubuyobozi bwo guhindura ibikoresho. Andika mu Kinyarwanda, Icyongereza, Igifaransa, Kiswahili cyangwa Icyarabu.',
+  'search.reading': 'Byumvikanye nka', 'search.alsoMatching': 'Bindi bihuye', 'search.translatedFrom': 'Byahinduwe biva mu {lang}:',
+  'search.saveSearch': 'Bika iri shakisha', 'search.savedToast': 'Byabitswe. Uribona kuri iyi paji.',
+  'search.recent': 'Ibyashakishijwe vuba', 'search.didYouMean': 'Washakaga',
+  'search.noResultsTitle': 'Nta kintu gihuye na “{query}”',
+  'search.noResultsBody': 'Gerageza amagambo make, ikoresho mu rundi rurimi, cyangwa reba icyiciro.',
+  'search.all': 'Byose', 'search.listings': 'Ibikoresho n\'ibicuruzwa', 'search.businesses': 'Ibigo',
+  'search.designers': 'Abakora imyambaro', 'search.reels': 'Reels', 'search.collections': 'Amakoraniro',
+  'search.logistics': 'Gutwara', 'search.guides': 'Ubuyobozi bwo guhindura',
+  'search.capped': 'Hagaragazwa ibihuye 300 byegereye. Ongeraho ijambo kugira ngo ugabanye.',
 };
 
 const fr: Record<string, string> = {
@@ -393,6 +415,17 @@ const fr: Record<string, string> = {
   'div.business': 'Stock, ventes, achats et analyses.',
   'div.intelligence': 'Données de marché, tendances et rapports exportables.',
   'div.reels': 'Découverte vidéo auprès d’entreprises réelles.',
+  'search.title': 'Rechercher sur SUKURA', 'search.placeholder': 'Matériaux, produits, entreprises, créateurs…',
+  'search.intro': 'Un seul champ pour toute la plateforme : matériaux et produits, entreprises, créateurs, reels, collections, transporteurs et guides de transformation. Écrivez en français, kinyarwanda, anglais, swahili ou arabe.',
+  'search.reading': 'Compris comme', 'search.alsoMatching': 'Correspond aussi', 'search.translatedFrom': 'Traduit de {lang} :',
+  'search.saveSearch': 'Enregistrer cette recherche', 'search.savedToast': 'Enregistrée. Vous la retrouverez sur cette page.',
+  'search.recent': 'Recherches récentes', 'search.didYouMean': 'Vouliez-vous dire',
+  'search.noResultsTitle': 'Aucun résultat pour « {query} »',
+  'search.noResultsBody': 'Essayez moins de mots, le matériau dans une autre langue, ou parcourez une catégorie.',
+  'search.all': 'Tout', 'search.listings': 'Matériaux et produits', 'search.businesses': 'Entreprises',
+  'search.designers': 'Créateurs', 'search.reels': 'Reels', 'search.collections': 'Collections',
+  'search.logistics': 'Transport', 'search.guides': 'Guides de transformation',
+  'search.capped': 'Les 300 résultats les plus proches sont affichés. Ajoutez un mot pour préciser.',
 };
 
 const sw: Record<string, string> = {
@@ -518,6 +551,17 @@ const sw: Record<string, string> = {
   'div.business': 'Bidhaa ghalani, mauzo, ununuzi na uchambuzi.',
   'div.intelligence': 'Takwimu za soko, mwenendo na ripoti zinazoweza kupakuliwa.',
   'div.reels': 'Ugunduzi wa video kutoka kwa biashara halisi.',
+  'search.title': 'Tafuta SUKURA', 'search.placeholder': 'Malighafi, bidhaa, biashara, wabunifu…',
+  'search.intro': 'Sehemu moja kwa jukwaa lote: malighafi na bidhaa, biashara, wabunifu, reels, makusanyo, wasafirishaji na miongozo ya ubadilishaji. Andika kwa Kiswahili, Kinyarwanda, Kiingereza, Kifaransa au Kiarabu.',
+  'search.reading': 'Imeeleweka kama', 'search.alsoMatching': 'Inalingana pia', 'search.translatedFrom': 'Imetafsiriwa kutoka {lang}:',
+  'search.saveSearch': 'Hifadhi utafutaji huu', 'search.savedToast': 'Imehifadhiwa. Utaipata kwenye ukurasa huu.',
+  'search.recent': 'Utafutaji wa hivi karibuni', 'search.didYouMean': 'Ulikusudia',
+  'search.noResultsTitle': 'Hakuna kilicholingana na “{query}”',
+  'search.noResultsBody': 'Jaribu maneno machache, malighafi kwa lugha nyingine, au vinjari kundi.',
+  'search.all': 'Vyote', 'search.listings': 'Malighafi na bidhaa', 'search.businesses': 'Biashara',
+  'search.designers': 'Wabunifu', 'search.reels': 'Reels', 'search.collections': 'Makusanyo',
+  'search.logistics': 'Usafirishaji', 'search.guides': 'Miongozo ya ubadilishaji',
+  'search.capped': 'Zinaonyeshwa mechi 300 za karibu. Ongeza neno kupunguza.',
 };
 
 const ar: Record<string, string> = {
@@ -641,6 +685,17 @@ const ar: Record<string, string> = {
   'div.business': 'المخزون والمبيعات والمشتريات والتحليلات.',
   'div.intelligence': 'بيانات السوق والاتجاهات والتقارير القابلة للتصدير.',
   'div.reels': 'اكتشاف بالفيديو من أعمال حقيقية.',
+  'search.title': 'ابحث في سوكورا', 'search.placeholder': 'مواد، منتجات، شركات، مصممون…',
+  'search.intro': 'حقل واحد للمنصة كلها: المواد والمنتجات، الشركات، المصممون، الريلز، المجموعات، شركات النقل وأدلة التحويل. اكتب بالعربية أو الكينيارواندا أو الإنجليزية أو السواحيلية أو الفرنسية.',
+  'search.reading': 'فُهم البحث كـ', 'search.alsoMatching': 'يطابق أيضًا', 'search.translatedFrom': 'مترجم من {lang}:',
+  'search.saveSearch': 'احفظ هذا البحث', 'search.savedToast': 'تم الحفظ. ستجده في هذه الصفحة.',
+  'search.recent': 'أبحاث حديثة', 'search.didYouMean': 'هل تقصد',
+  'search.noResultsTitle': 'لا نتائج لـ «{query}»',
+  'search.noResultsBody': 'جرّب كلمات أقل، أو اسم المادة بلغة أخرى، أو تصفّح فئة.',
+  'search.all': 'الكل', 'search.listings': 'المواد والمنتجات', 'search.businesses': 'الشركات',
+  'search.designers': 'المصممون', 'search.reels': 'ريلز', 'search.collections': 'المجموعات',
+  'search.logistics': 'النقل', 'search.guides': 'أدلة التحويل',
+  'search.capped': 'تُعرض أقرب 300 نتيجة. أضف كلمة لتضييق البحث.',
 };
 
 const DICTIONARIES: Record<Lang, Record<string, string>> = { en, rw, fr, sw, ar };

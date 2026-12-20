@@ -25,6 +25,8 @@ export function Header() {
   const [accountOpen, setAccountOpen] = useState(false);
   const [unread, setUnread] = useState(0);
   const [scrolled, setScrolled] = useState(false);
+  const [suggest, setSuggest] = useState<{ concepts: { key: string; label: string; matched: string; href: string | null }[]; listings: { publicId: string; title: string }[]; suggestions: { term: string; label: string }[] } | null>(null);
+  const [recent, setRecent] = useState<string[]>([]);
   const navRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const accountRef = useRef<HTMLDivElement>(null);
@@ -133,8 +135,29 @@ export function Header() {
   }, []);
 
   useEffect(() => {
-    if (searchOpen) searchRef.current?.focus();
-  }, [searchOpen]);
+    if (!searchOpen) return;
+    searchRef.current?.focus();
+    if (user) {
+      api<{ history: { query: string }[] }>('/search/history')
+        .then((res) => setRecent(res.history.map((h) => h.query)))
+        .catch(() => setRecent([]));
+    } else {
+      setRecent([]);
+    }
+  }, [searchOpen, user]);
+
+  // Suggestions arrive only after typing pauses, so the box does not fire a
+  // request per keystroke.
+  useEffect(() => {
+    const term = query.trim();
+    if (!searchOpen || term.length < 2) { setSuggest(null); return undefined; }
+    const timer = setTimeout(() => {
+      api<typeof suggest>(`/search/suggest?q=${encodeURIComponent(term)}`)
+        .then((res) => setSuggest(res))
+        .catch(() => setSuggest(null));
+    }, 180);
+    return () => clearTimeout(timer);
+  }, [query, searchOpen]);
 
   useEffect(() => {
     document.body.style.overflow = mobileOpen ? 'hidden' : '';
@@ -144,8 +167,16 @@ export function Header() {
   const submitSearch = (e: React.FormEvent) => {
     e.preventDefault();
     const q = query.trim();
-    navigate(q ? `/marketplace?q=${encodeURIComponent(q)}` : '/marketplace');
+    navigate(q ? `/search?q=${encodeURIComponent(q)}` : '/search');
     setSearchOpen(false);
+    setSuggest(null);
+  };
+
+  const openSearch = (term: string) => {
+    setQuery(term);
+    navigate(`/search?q=${encodeURIComponent(term)}`);
+    setSearchOpen(false);
+    setSuggest(null);
   };
 
   const signOut = async () => {
@@ -303,21 +334,85 @@ export function Header() {
 
         {searchOpen && (
           <div className="border-t border-line bg-white">
-            <form onSubmit={submitSearch} className="container-page flex items-center gap-2 py-3">
+            <form onSubmit={submitSearch} className="container-page flex items-center gap-2 py-3" role="search">
               <Search size={17} className="text-muted" />
               <input
                 ref={searchRef}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder={t('home.searchPlaceholder')}
+                onKeyDown={(e) => { if (e.key === 'Escape') { setSearchOpen(false); setSuggest(null); } }}
+                placeholder={t('search.placeholder')}
                 className="h-10 flex-1 bg-transparent text-[14px] outline-none placeholder:text-[#98a29b]"
-                aria-label="Search SUKURA"
+                aria-label={t('search.title')}
+                autoComplete="off"
+                aria-expanded={!!suggest}
               />
               <button type="submit" className="btn btn-primary btn-sm">{t('actions.search')}</button>
-              <button type="button" onClick={() => setSearchOpen(false)} className="rounded p-2 text-muted hover:bg-sand" aria-label="Close search">
+              <button type="button" onClick={() => { setSearchOpen(false); setSuggest(null); }} className="rounded p-2 text-muted hover:bg-sand" aria-label={t('actions.close')}>
                 <X size={16} />
               </button>
             </form>
+
+            {(suggest || (!query.trim() && recent.length > 0)) && (
+              <div className="container-page pb-3">
+                <div className="max-w-2xl rounded-lg border border-line bg-white shadow-sm">
+                  {suggest && suggest.concepts.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 border-b border-line px-3 py-2">
+                      {suggest.concepts.map((concept) => (
+                        <button
+                          key={concept.key}
+                          type="button"
+                          onClick={() => (concept.href ? navigate(concept.href) : openSearch(concept.label))}
+                          className="rounded-full bg-forest-50 px-2.5 py-1 text-[11.5px] font-medium text-forest-800 hover:bg-forest-100"
+                        >
+                          {concept.label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  {suggest && suggest.listings.length > 0 && (
+                    <ul>
+                      {suggest.listings.map((listing) => (
+                        <li key={listing.publicId}>
+                          <button
+                            type="button"
+                            onClick={() => { navigate(`/listings/${listing.publicId}`); setSearchOpen(false); }}
+                            className="block w-full truncate px-3 py-2 text-start text-[12.5px] text-ink-2 hover:bg-cream"
+                          >
+                            {listing.title}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {suggest && suggest.listings.length === 0 && suggest.suggestions.length > 0 && (
+                    <p className="px-3 py-2 text-[12px] text-muted">
+                      {t('search.didYouMean')}{' '}
+                      {suggest.suggestions.map((item, i) => (
+                        <span key={item.term}>
+                          {i > 0 && ', '}
+                          <button type="button" onClick={() => openSearch(item.term)} className="font-semibold text-forest-800 hover:underline">
+                            {item.label.toLowerCase()}
+                          </button>
+                        </span>
+                      ))}
+                    </p>
+                  )}
+                  {!query.trim() && recent.length > 0 && (
+                    <div className="px-3 py-2">
+                      <p className="mb-1 text-[10.5px] font-semibold uppercase tracking-[0.1em] text-muted">{t('search.recent')}</p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {recent.slice(0, 5).map((term) => (
+                          <button key={term} type="button" onClick={() => openSearch(term)} className="rounded-full border border-line px-2.5 py-1 text-[11.5px] text-ink-2 hover:border-forest-300 hover:text-forest-800">
+                            {term}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>

@@ -16,3 +16,7 @@ server/data/outbox.log
 # Uploaded listing photos, reels and verification documents: user data, not source.
 server/uploads/*
 !server/uploads/.gitkeep
+
+# Backup folders and restore safety copies are local state, not source.
+backups/
+server/data/.pre-restore-*

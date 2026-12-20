@@ -1,0 +1,30 @@
+# docker compose up -d --build
+#
+# Copy .env.example to .env first. Without it the app still runs, but mail goes
+# to server/data/outbox.log and the assistant falls back to the local rules.
+services:
+  sukura:
+    build: .
+    image: sukura:latest
+    restart: unless-stopped
+    ports:
+      - "12001:12001"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      NODE_ENV: production
+      APP_URL: ${APP_URL:-http://localhost:12001}
+    volumes:
+      - sukura-data:/app/server/data
+      - sukura-uploads:/app/server/uploads
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:12001/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+volumes:
+  sukura-data:
+  sukura-uploads:

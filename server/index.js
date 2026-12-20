@@ -6,12 +6,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { uploadsDir } from './lib/upload.js';
+import { get } from './lib/db.js';
 import { sweepSessions } from './lib/auth.js';
 import { ensureReferenceData } from './lib/reference-data.js';
 
 import authRoutes from './routes/auth.js';
 import catalogRoutes from './routes/catalog.js';
+import searchRoutes from './routes/search.js';
+import { ensureSearchIndex } from './lib/search.js';
 import tradeRoutes from './routes/trade.js';
+import paymentRoutes from './routes/payments.js';
 import businessRoutes from './routes/business.js';
 import fashionRoutes from './routes/fashion.js';
 import reelsRoutes from './routes/reels.js';
@@ -31,7 +35,12 @@ const PORT = process.env.PORT || 12001;
 
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
-app.use(express.json({ limit: '2mb' }));
+// The raw body is kept for webhooks: a signature is computed over the exact
+// bytes the provider sent, not over a re-serialised object.
+app.use(express.json({
+  limit: '2mb',
+  verify: (req, _res, buf) => { req.rawBody = buf; },
+}));
 app.use(express.urlencoded({ extended: true, limit: '2mb' }));
 
 const CSP = [
@@ -62,13 +71,34 @@ app.use((req, res, next) => {
 
 app.use('/uploads', express.static(uploadsDir, { maxAge: '7d' }));
 
-app.get('/api/health', (_req, res) => res.json({ ok: true, service: 'sukura-api', time: new Date().toISOString() }));
+const APP_VERSION = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8')).version;
+
+// Probes the two things that actually break: the database and the uploads
+// volume. Answers 503 when either fails, so an orchestrator can restart the
+// container instead of sending traffic to a process that cannot serve it.
+app.get('/api/health', (_req, res) => {
+  const checks = { database: false, storage: false };
+  try { checks.database = !!get('SELECT 1 AS ok'); } catch { /* reported below */ }
+  try { fs.accessSync(uploadsDir, fs.constants.W_OK); checks.storage = true; } catch { /* reported below */ }
+  const healthy = checks.database && checks.storage;
+  res.status(healthy ? 200 : 503).json({
+    ok: healthy,
+    service: 'sukura-api',
+    version: APP_VERSION,
+    environment: process.env.NODE_ENV || 'development',
+    uptime: Math.round(process.uptime()),
+    time: new Date().toISOString(),
+    checks,
+  });
+});
 
 app.use('/api/setup', setupRoutes);
 app.use('/api/i18n', i18nRoutes);
 app.use('/api/auth', authRoutes);
+app.use('/api/search', searchRoutes);
 app.use('/api', catalogRoutes);
 app.use('/api', tradeRoutes);
+app.use('/api/payments', paymentRoutes);
 app.use('/api', businessRoutes);
 app.use('/api', fashionRoutes);
 app.use('/api', reelsRoutes);
@@ -102,6 +132,9 @@ setInterval(sweepSessions, 6 * 3600 * 1000);
 // Categories, settings and the transformation catalogue are platform data, not
 // sample data, so every boot makes sure they exist.
 ensureReferenceData();
+// Listings written before the search column existed get their text filled in
+// once, here, rather than on every query.
+ensureSearchIndex();
 
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`SUKURA API listening on :${PORT}`);

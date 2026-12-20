@@ -22,7 +22,7 @@ const DOCS: Doc[] = [
         'Hazardous, prohibited or illegally obtained material must not be listed. Electronic waste may only be listed by parties authorised to handle it under applicable law.',
       ]],
       ['Transactions', [
-        'An accepted offer creates a transaction record between the buyer and seller. Payment terms are agreed directly between the parties; SUKURA does not hold or transfer funds in this deployment.',
+        'An accepted offer creates a transaction record between the buyer and seller. How the money moves depends on how this deployment is configured, and the transaction page states which applies: recorded between the parties, collected by a mobile money provider, or held in escrow until the buyer confirms delivery.',
         'Both parties are responsible for confirming quantity, quality and collection before marking a transaction complete.',
       ]],
       ['Liability', [
@@ -48,7 +48,7 @@ const DOCS: Doc[] = [
         'Business profiles, listings, reels and reviews are public. Messages, offers, contact details on transactions and verification documents are visible only to the parties involved and to administrators where required.',
       ]],
       ['Processors', [
-        'Machine translation is sent to a public translation API when you use the translation tool. Hosting and file storage run on the deployment infrastructure. No payment processor is connected in this deployment.',
+        'Machine translation is sent to a public translation API when you use the translation tool. Hosting and file storage run on the deployment infrastructure. When payment collection or escrow is enabled, the mobile money number and payment references are shared with the payment provider named on the transaction page.',
       ]],
       ['Retention and your rights', [
         'Transaction and audit records are retained to preserve the commercial record and meet legal obligations. You may request access, correction or deletion of other personal data by writing to legal@sukura.rw.',

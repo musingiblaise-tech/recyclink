@@ -126,7 +126,7 @@ export default function Global() {
             {[
               ['Find and qualify', 'Open the business profile, check verification and read the material specification. Ask for a sample.'],
               ['Agree the specification', 'Grade, moisture, contamination, packaging and quantity — in writing, in the thread.'],
-              ['Agree the terms', 'Price basis, Incoterms, loading responsibility and payment method. SUKURA records the agreement, not the payment.'],
+              ['Agree the terms', 'Price basis, Incoterms, loading responsibility and payment method. Cross-border settlement is arranged between the parties; the transaction records the agreement.'],
               ['Arrange documents and transport', 'Clearing agent, certificate of origin, permits where required. Providers quote through Logistics.'],
             ].map(([title, body], i) => (
               <li key={title} className="flex gap-3 rounded-[6px] border border-line bg-white p-3.5">

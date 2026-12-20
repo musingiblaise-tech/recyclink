@@ -5,7 +5,9 @@ import { fileURLToPath } from 'node:url';
 import { uid } from './util.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-export const uploadsDir = path.join(__dirname, '..', 'uploads');
+export const uploadsDir = process.env.SUKURA_DATA_DIR
+  ? path.join(process.env.SUKURA_DATA_DIR, 'uploads')
+  : path.join(__dirname, '..', 'uploads');
 fs.mkdirSync(uploadsDir, { recursive: true });
 
 const ALLOWED = new Map([

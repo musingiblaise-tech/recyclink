@@ -25,7 +25,7 @@ type AuthValue = {
   user: User | null;
   loading: boolean;
   login: (email: string, password: string) => Promise<User>;
-  register: (payload: Record<string, unknown>) => Promise<User>;
+  register: (payload: Record<string, unknown>) => Promise<{ user: User; verificationSent?: boolean; verificationTransport?: string }>;
   logout: () => Promise<void>;
   refresh: () => Promise<void>;
   setUser: (user: User | null) => void;
@@ -57,9 +57,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const register = useCallback(async (payload: Record<string, unknown>) => {
-    const res = await api<{ user: User }>('/auth/register', { method: 'POST', body: payload });
+    const res = await api<{ user: User; verificationSent?: boolean; verificationTransport?: string }>(
+      '/auth/register', { method: 'POST', body: payload }
+    );
     setUser(res.user);
-    return res.user;
+    return res;
   }, []);
 
   const logout = useCallback(async () => {

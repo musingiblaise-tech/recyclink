@@ -15,6 +15,7 @@ export default function Settings() {
   const [busy, setBusy] = useState(false);
   const [pw, setPw] = useState({ currentPassword: '', newPassword: '', confirm: '' });
   const [pwBusy, setPwBusy] = useState(false);
+  const [verifyBusy, setVerifyBusy] = useState(false);
 
   useEffect(() => {
     api<{ countries: { code: string; name: string }[] }>('/countries').then((res) => setCountries(res.countries)).catch(() => {});
@@ -23,6 +24,14 @@ export default function Settings() {
   useEffect(() => {
     if (user) setProfile({ name: user.name, bio: user.bio || '', phone: user.phone || '', country: user.country, language: user.language });
   }, [user]);
+
+  const resendVerification = async () => {
+    setVerifyBusy(true);
+    try {
+      const res = await api<{ message: string }>('/auth/resend-verification', { method: 'POST' });
+      push(res.message, 'success');
+    } catch (err: any) { push(err.message, 'error'); } finally { setVerifyBusy(false); }
+  };
 
   const saveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -56,8 +65,20 @@ export default function Settings() {
             <Field label={t('common.name')} required>
               <input value={profile.name} onChange={(e) => setProfile({ ...profile, name: e.target.value })} className="input" required />
             </Field>
-            <Field label={t('common.email')} hint="Contact support to change the email on your account.">
-              <input value={user?.email || ''} className="input bg-cream" disabled />
+            <Field
+              label={t('common.email')}
+              hint={user?.emailVerified
+                ? 'Confirmed. Contact support to change the email on your account.'
+                : 'Not confirmed yet. Confirm it so password reset and enquiry replies can reach you.'}
+            >
+              <div className="flex gap-2">
+                <input value={user?.email || ''} className="input bg-cream" disabled />
+                {user && !user.emailVerified && (
+                  <button type="button" onClick={resendVerification} disabled={verifyBusy} className="btn btn-quiet btn-sm shrink-0 border border-line">
+                    {verifyBusy ? <Spinner size={12} /> : 'Resend'}
+                  </button>
+                )}
+              </div>
             </Field>
             <Field label={t('common.phone')}>
               <input value={profile.phone} onChange={(e) => setProfile({ ...profile, phone: e.target.value })} className="input" placeholder="+250 …" />

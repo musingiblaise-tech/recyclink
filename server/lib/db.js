@@ -4,7 +4,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const dataDir = path.join(__dirname, '..', 'data');
+// SUKURA_DATA_DIR lets a second instance, or a test run, use its own copy of
+// the database and uploads without touching the working data.
+const dataDir = process.env.SUKURA_DATA_DIR || path.join(__dirname, '..', 'data');
 fs.mkdirSync(dataDir, { recursive: true });
 
 export const db = new DatabaseSync(path.join(dataDir, 'sukura.db'));
@@ -44,6 +46,67 @@ CREATE TABLE IF NOT EXISTS password_resets (
   expires_at TEXT NOT NULL,
   used INTEGER NOT NULL DEFAULT 0
 );
+
+CREATE TABLE IF NOT EXISTS email_verifications (
+  token TEXT PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  expires_at TEXT NOT NULL,
+  used INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL
+);
+
+-- Every attempt to send mail, kept so a failed password reset is visible to an
+-- administrator instead of scrolling past in a server log.
+CREATE TABLE IF NOT EXISTS mail_deliveries (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  to_email TEXT NOT NULL,
+  subject TEXT NOT NULL,
+  transport TEXT NOT NULL,
+  status TEXT NOT NULL,
+  error TEXT,
+  created_at TEXT NOT NULL
+);
+
+-- One payment per transaction. mode decides who holds the money: record means
+-- nobody does, collection means the seller is paid through the provider, escrow
+-- means SUKURA holds it until the buyer confirms delivery.
+CREATE TABLE IF NOT EXISTS payments (
+  id INTEGER PRIMARY KEY,
+  public_id TEXT UNIQUE NOT NULL,
+  transaction_id INTEGER NOT NULL REFERENCES transactions(id) ON DELETE CASCADE,
+  mode TEXT NOT NULL,
+  provider TEXT NOT NULL,
+  status TEXT NOT NULL,
+  amount REAL NOT NULL,
+  currency TEXT NOT NULL DEFAULT 'RWF',
+  payer_id INTEGER NOT NULL REFERENCES users(id),
+  payee_id INTEGER NOT NULL REFERENCES users(id),
+  provider_ref TEXT,
+  payer_phone TEXT,
+  instructions TEXT,
+  payout_status TEXT NOT NULL DEFAULT 'none',
+  payout_ref TEXT,
+  released_at TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_payments_transaction ON payments(transaction_id);
+
+CREATE TABLE IF NOT EXISTS payment_events (
+  id INTEGER PRIMARY KEY,
+  payment_id INTEGER NOT NULL REFERENCES payments(id) ON DELETE CASCADE,
+  status TEXT NOT NULL,
+  note TEXT,
+  actor_id INTEGER REFERENCES users(id),
+  provider_event_id TEXT,
+  payload TEXT,
+  created_at TEXT NOT NULL
+);
+
+-- Provider webhooks repeat. A repeated event must not move the money twice.
+CREATE UNIQUE INDEX IF NOT EXISTS idx_payment_events_provider
+  ON payment_events(payment_id, provider_event_id);
 
 CREATE TABLE IF NOT EXISTS countries (
   code TEXT PRIMARY KEY,
@@ -544,6 +607,18 @@ CREATE TABLE IF NOT EXISTS audit_logs (
   created_at TEXT NOT NULL
 );
 
+-- What people looked for, so the box can offer it back. Kept per user, trimmed
+-- to the most recent twenty, and never shown to anyone else.
+CREATE TABLE IF NOT EXISTS search_history (
+  id INTEGER PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  query TEXT NOT NULL,
+  results INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_search_history_user ON search_history(user_id, created_at);
+
 CREATE TABLE IF NOT EXISTS saved_searches (
   id INTEGER PRIMARY KEY,
   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -649,6 +724,8 @@ CREATE TABLE IF NOT EXISTS transform_plans (
 CREATE INDEX IF NOT EXISTS idx_transform_pathways_material ON transform_pathways(material_slug, status);
 CREATE INDEX IF NOT EXISTS idx_transform_plans_user ON transform_plans(user_id, updated_at);
 CREATE INDEX IF NOT EXISTS idx_transform_scans_created ON transform_scans(created_at);
+CREATE INDEX IF NOT EXISTS idx_mail_deliveries_created ON mail_deliveries(created_at);
+CREATE INDEX IF NOT EXISTS idx_email_verifications_user ON email_verifications(user_id, used);
 `);
 
 
@@ -661,6 +738,9 @@ function ensureColumn(table, column, definition) {
 
 ensureColumn('reviews', 'transaction_id', 'INTEGER REFERENCES transactions(id)');
 ensureColumn('impact_records', 'verified_at', 'TEXT');
+// Normalised text for search. Written by the application on every listing change
+// so a query can match whole words instead of substrings ("desk" is not "desktop").
+ensureColumn('listings', 'search_text', 'TEXT');
 
 // Created after the column exists, so an older database upgrades cleanly.
 db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_reviews_transaction_author ON reviews(transaction_id, author_id) WHERE transaction_id IS NOT NULL');

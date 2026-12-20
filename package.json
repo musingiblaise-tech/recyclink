@@ -11,7 +11,9 @@
     "seed": "node server/seed.js",
     "seed:demo": "node server/seed-demo.js",
     "reset": "node server/reset.js",
-    "reset:demo": "node server/reset.js --demo"
+    "reset:demo": "node server/reset.js --demo",
+    "backup": "node scripts/backup.mjs",
+    "restore": "node scripts/restore.mjs"
   },
   "dependencies": {
     "express": "^4.21.2",

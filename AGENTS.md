@@ -74,6 +74,13 @@ adds the sample world (password `Sukura2026!`, `@demo.sukura.rw` addresses) for 
   With mail configured the reset token is never returned by the API.
 - Impact figures come from `server/lib/impact.js` methodology and are marked unverified until an admin
   verifies the underlying transaction.
+- Payments are built (`server/routes/payments.js`, `payments` + `payment_events`), but no merchant
+  account is connected: `PAYMENTS_PROVIDER=none` means `record` mode only, where money moves between
+  the parties and the payment row is the record. Connecting Paypack is credentials plus a webhook URL,
+  not code — see `docs/GO-LIVE.md` step 8. Escrow also needs a licence and a refund policy.
+- Backups exist as scripts (`npm run backup` / `npm run restore`) and honour `SUKURA_DATA_DIR`, but
+  nothing schedules them yet. Until a host cron or platform scheduler runs the backup, a deployment
+  has no backups in practice.
 
 ## AI Transform (added with the waste-to-value bench)
 
@@ -110,6 +117,81 @@ adds the sample world (password `Sukura2026!`, `@demo.sukura.rw` addresses) for 
   pathway or the section stays hidden.
 - Tutorials are attributed on `/credits` (second table, fed by the same module). SUKURA does not host
   or re-edit the footage and says so on every card.
+
+## Deploying and backups
+
+- `Dockerfile` is two stages: `npm ci && npm run build`, then a runtime with `npm ci --omit=dev`,
+  `dist/`, `server/` and `scripts/`. It runs as `node` (uid 1000), declares the two volumes and a
+  `HEALTHCHECK`. `.dockerignore` excludes `server/data/*.db*` and `server/uploads/*`, so a developer
+  database is never baked into an image — a fresh container reports `needsSetup: true`.
+- `GET /api/health` is unauthenticated on purpose and does real work: `SELECT 1` on the database and a
+  write-access check on the uploads folder, answering `503` when either fails. Do not turn it into a
+  `{ok:true}` stub; the platform health check acts on that status.
+- `scripts/backup.mjs` snapshots with `VACUUM INTO` from a read-only connection, so it runs safely
+  against a live server and produces one file without `-wal`. `scripts/restore.mjs` refuses while the
+  API answers on `PORT` (unless `--force`), verifies the SHA-256 in `manifest.json`, copies the current
+  database and uploads into `server/data/.pre-restore-<stamp>/` first, and clears stale `-wal`/`-shm`
+  before writing. Both are `npm run backup` / `npm run restore`.
+- Restore has been exercised end to end: damage a row, restore, confirm the row returns and the safety
+  copy exists. Keep doing that after touching either script.
+
+## Payments
+
+- `server/lib/payments.js` owns the state machine. Every change goes through `move()`, which
+  refuses an edge that is not in `FLOW[mode]`. Do not write `UPDATE payments SET status` anywhere
+  else; a state that skipped the graph is a bug that shows up as money in the wrong place.
+- The mode comes from `PAYMENTS_MODE` and is never read from a request body. Escrow requires
+  `PAYMENTS_ESCROW_ENABLED=true`; without it `activeMode()` returns `record` and `config()` still
+  reports what was requested, so the interface can explain the difference.
+- Webhooks: verify `x-paypack-signature` over `req.rawBody` (kept by the `verify` hook in
+  `server/index.js`), then call `fetchProviderStatus()` and apply *that* result. Never trust the
+  status in the body, never trust the amount in the body. Return 503 when the provider cannot be
+  reached so it retries, rather than applying an unverified state.
+- Idempotency is a unique index on `(payment_id, provider_event_id)` plus the `already applied`
+  check in `applyProviderResult()`. A replay must leave exactly one event row.
+- `refunded` and `payout_status='paid'` require a transfer reference. They record a transfer a
+  human made; they do not make it.
+- Tests run against a copy of the database via `SUKURA_DATA_DIR` on a random port, with a fake
+  Paypack on 2527. Any test that touches money must run that way, not against the working data.
+
+## Search
+
+- `server/lib/search-lexicon.js` is data, not code: concepts with their words in five languages,
+  plus the category and subtype they map to. Every form must be a word someone would really type;
+  a wrong translation is worse than a missing one.
+- `server/lib/search.js` owns matching. `listingWhere()` is the single source of the SQL predicate —
+  the search page and the marketplace `?q=` filter both use it, so they can never disagree.
+- Listings are matched on `listings.search_text`, written by `searchTextFor()` on create and update
+  and backfilled at boot by `ensureSearchIndex()`. If you add a searchable column to listings, add it
+  to `searchTextFor()` or it will silently never match.
+- Patterns are `% form %` against a padded string, which is what keeps `desk` out of `desktop`.
+  Do not switch back to bare `%form%`.
+- `broad: true` on a concept means "this word is the category", so it may widen to the whole
+  category. Never mark an item concept broad: `amapoto` must not return every glass listing.
+- Two concepts that share a word both apply, and groups are ANDed. That is deliberate — every word
+  you type narrows — but it means duplicate forms across concepts silently narrow a search. Check
+  for collisions when adding a word (the `ibyuma` / steel case).
+- `/api/search` answers with `concepts` (how the query was read) and `translatedFrom` when the
+  machine fallback ran. The UI must show those, or people cannot tell why they got these results.
+
+## Mail
+
+- `server/lib/mail.js` is the only sender. It never throws: it returns `{ok, transport, error, attempts}`
+  and writes every attempt to `mail_deliveries`, which the admin **Mail** page reads through
+  `GET /api/admin/mail`. A failure must stay visible; do not "fix" a broken send by catching it and
+  returning success.
+- Retry policy is deliberate: one retry after a timeout, a network error, a 5xx or a 429; never after a
+  4xx, which means the provider rejected this message. `RESEND_ENDPOINT` and `MAIL_TIMEOUT_MS` exist so
+  the transport can be pointed at a test double — the end-to-end tests use a local SMTP sink on 2525 and
+  a fake Resend on 2526.
+- `/forgot-password` must keep answering the same neutral message for unknown addresses and for failed
+  sends. The reset token is only returned by the API when no provider is configured.
+- Email confirmation: `email_verifications` holds one live token per user (issuing a new one marks the
+  old used), 48 h expiry, `POST /api/auth/verify-email` sets `users.email_verified`. The client route is
+  `/verify?token=…`; it POSTs from an effect guarded by a ref because React 18 mounts twice in
+  development and the second POST would report a used token as an error.
+- `esc()` in the mail module escapes user-supplied values in HTML bodies. Names go into every message;
+  do not interpolate them raw.
 
 ## Accounts (no seeded people)
 
