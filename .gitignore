@@ -12,3 +12,7 @@ server/data/*.db-shm
 server/data/*.db-wal
 server/data/outbox.log
 !.env.example
+
+# Uploaded listing photos, reels and verification documents: user data, not source.
+server/uploads/*
+!server/uploads/.gitkeep
