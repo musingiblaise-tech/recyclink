@@ -45,6 +45,26 @@ CREATE TABLE IF NOT EXISTS password_resets (
   used INTEGER NOT NULL DEFAULT 0
 );
 
+CREATE TABLE IF NOT EXISTS email_verifications (
+  token TEXT PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  expires_at TEXT NOT NULL,
+  used INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL
+);
+
+-- Every attempt to send mail, kept so a failed password reset is visible to an
+-- administrator instead of scrolling past in a server log.
+CREATE TABLE IF NOT EXISTS mail_deliveries (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  to_email TEXT NOT NULL,
+  subject TEXT NOT NULL,
+  transport TEXT NOT NULL,
+  status TEXT NOT NULL,
+  error TEXT,
+  created_at TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS countries (
   code TEXT PRIMARY KEY,
   name TEXT NOT NULL,
@@ -649,6 +669,8 @@ CREATE TABLE IF NOT EXISTS transform_plans (
 CREATE INDEX IF NOT EXISTS idx_transform_pathways_material ON transform_pathways(material_slug, status);
 CREATE INDEX IF NOT EXISTS idx_transform_plans_user ON transform_plans(user_id, updated_at);
 CREATE INDEX IF NOT EXISTS idx_transform_scans_created ON transform_scans(created_at);
+CREATE INDEX IF NOT EXISTS idx_mail_deliveries_created ON mail_deliveries(created_at);
+CREATE INDEX IF NOT EXISTS idx_email_verifications_user ON email_verifications(user_id, used);
 `);
 
 

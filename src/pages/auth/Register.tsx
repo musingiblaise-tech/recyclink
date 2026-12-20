@@ -4,6 +4,7 @@ import { ArrowRight, Check, Leaf } from 'lucide-react';
 import { api, ApiError } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { useI18n } from '../../lib/i18n';
+import { useToast } from '../../lib/toast';
 import { Logo } from '../../components/Brand';
 import { Field, Spinner } from '../../components/ui';
 
@@ -18,6 +19,7 @@ const TYPES = [
 export default function Register() {
   const { t } = useI18n();
   const { register } = useAuth();
+  const { push } = useToast();
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const [countries, setCountries] = useState<{ code: string; name: string }[]>([]);
@@ -43,7 +45,12 @@ export default function Register() {
     setError(null);
     setErrors({});
     try {
-      await register(form);
+      const res = await register(form);
+      if (res.verificationTransport === 'console') {
+        push('Account created. Mail is not configured here, so the confirmation link is in server/data/outbox.log.', 'success');
+      } else if (res.verificationSent) {
+        push(`Account created. Confirm your address from the link we sent to ${form.email}.`, 'success');
+      }
       navigate(params.get('next') || '/dashboard', { replace: true });
     } catch (err: any) {
       if (err instanceof ApiError) {

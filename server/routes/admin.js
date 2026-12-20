@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { all, get, run, nowIso } from '../lib/db.js';
 import { requireAdmin } from '../lib/auth.js';
 import { str, int, audit, notify, slugify } from '../lib/util.js';
+import { recentDeliveries, mailTransport, mailConfigured } from '../lib/mail.js';
 
 const router = Router();
 router.use(requireAdmin);
@@ -231,6 +232,21 @@ router.get('/audit', (req, res) => {
      ORDER BY a.created_at DESC LIMIT ?`, Math.min(500, int(req.query.limit, 100))
   );
   res.json({ logs: rows });
+});
+
+// Deliveries, newest first. A failed password reset is the kind of thing that
+// used to be a line in a log nobody read; here it is a row with the reason.
+router.get('/mail', (req, res) => {
+  res.json({
+    transport: mailTransport(),
+    configured: mailConfigured(),
+    deliveries: recentDeliveries(Math.min(200, int(req.query.limit, 50))),
+    totals: {
+      sent: get("SELECT COUNT(*) n FROM mail_deliveries WHERE status = 'sent'").n,
+      console: get("SELECT COUNT(*) n FROM mail_deliveries WHERE status = 'console'").n,
+      failed: get("SELECT COUNT(*) n FROM mail_deliveries WHERE status = 'failed'").n,
+    },
+  });
 });
 
 router.post('/impact/:id/verify', (req, res) => {

@@ -36,8 +36,26 @@ each item only switches on the feature it belongs to.
 | `AI_VISION_ENDPOINT`, `AI_VISION_KEY`, `AI_VISION_MODEL` | Photograph classification in the AI workspace | A model that accepts image input, e.g. `qwen/qwen3.8-27b` on Groq or `gpt-4o-mini` on OpenAI | Included in the free Groq tier |
 | `TRANSLATE_PROVIDER=mymemory` | Live translation calls | No key needed — [mymemory.translated.net](https://mymemory.translated.net/doc/spec.php) | Free, rate-limited |
 
-Without a mail provider the reset link is written to `server/data/outbox.log` and shown on the
-sign-in screen. That is convenient locally and never happens once mail is configured.
+Without a mail provider the message is written to `server/data/outbox.log`, and the confirmation or
+reset link is also returned by the API so you can finish the flow locally. Neither happens once a
+provider is configured: the link leaves the server only inside the email.
+
+### Email
+
+Three messages use this: the address confirmation sent at registration, the resend from
+Settings → Email, and the password reset. Delivery details:
+
+- **A timeout is not a silent failure.** The provider gets `MAIL_TIMEOUT_MS` (10 s by default) and one
+  retry after a timeout or a 5xx. A rejected recipient (4xx) is not retried, because it will fail
+  again.
+- **Every attempt is recorded** in `mail_deliveries` and listed under **Administration → Mail**, with
+  the reason when one failed. A reset email that never arrives used to be a line in a server log;
+  now it is a red row an operator can act on.
+- **The reset endpoint stays neutral.** Whether the address exists, and whether the send worked, the
+  person asking gets the same answer, so the form cannot be used to discover who has an account.
+- **Confirmation links work once and expire after 48 hours.** Asking for a new one retires the old
+  link. The account is usable before confirming — confirmation only proves the address receives mail,
+  which is what password recovery depends on.
 
 ### Deploying
 

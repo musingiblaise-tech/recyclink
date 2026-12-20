@@ -42,6 +42,7 @@ const Dashboard = lazy(() => import('./pages/account/Dashboard'));
 const MyListings = lazy(() => import('./pages/account/MyListings'));
 const Saved = lazy(() => import('./pages/account/Saved'));
 const Settings = lazy(() => import('./pages/account/Settings'));
+const Verify = lazy(() => import('./pages/auth/Verify'));
 const Messages = lazy(() => import('./pages/account/Messages'));
 const Notifications = lazy(() => import('./pages/account/Notifications'));
 const Offers = lazy(() => import('./pages/account/Offers'));
@@ -56,6 +57,7 @@ const AdminReports = lazy(() => import('./pages/admin/AdminReports'));
 const AdminCategories = lazy(() => import('./pages/admin/AdminCategories'));
 const AdminSettings = lazy(() => import('./pages/admin/AdminSettings'));
 const AdminAudit = lazy(() => import('./pages/admin/AdminAudit'));
+const AdminMail = lazy(() => import('./pages/admin/AdminMail'));
 const AdminTransform = lazy(() => import('./pages/admin/AdminTransform'));
 
 function RouteFallback() {
@@ -113,6 +115,7 @@ export default function App() {
           <Route path="account/listings" element={<RequireAuth><MyListings /></RequireAuth>} />
           <Route path="account/saved" element={<RequireAuth><Saved /></RequireAuth>} />
           <Route path="account/settings" element={<RequireAuth><Settings /></RequireAuth>} />
+          <Route path="verify" element={<Verify />} />
           <Route path="account/business" element={<RequireAuth><Dashboard businessRedirect /></RequireAuth>} />
           <Route path="messages" element={<RequireAuth><Messages /></RequireAuth>} />
           <Route path="messages/:publicId" element={<RequireAuth><Messages /></RequireAuth>} />
@@ -132,6 +135,7 @@ export default function App() {
           <Route path="settings" element={<AdminSettings />} />
           <Route path="transform" element={<AdminTransform />} />
           <Route path="audit" element={<AdminAudit />} />
+          <Route path="mail" element={<AdminMail />} />
         </Route>
       </Routes>
       </Suspense>

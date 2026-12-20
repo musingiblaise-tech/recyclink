@@ -133,6 +133,25 @@ adds the sample world (password `Sukura2026!`, `@demo.sukura.rw` addresses) for 
 - Restore has been exercised end to end: damage a row, restore, confirm the row returns and the safety
   copy exists. Keep doing that after touching either script.
 
+## Mail
+
+- `server/lib/mail.js` is the only sender. It never throws: it returns `{ok, transport, error, attempts}`
+  and writes every attempt to `mail_deliveries`, which the admin **Mail** page reads through
+  `GET /api/admin/mail`. A failure must stay visible; do not "fix" a broken send by catching it and
+  returning success.
+- Retry policy is deliberate: one retry after a timeout, a network error, a 5xx or a 429; never after a
+  4xx, which means the provider rejected this message. `RESEND_ENDPOINT` and `MAIL_TIMEOUT_MS` exist so
+  the transport can be pointed at a test double — the end-to-end tests use a local SMTP sink on 2525 and
+  a fake Resend on 2526.
+- `/forgot-password` must keep answering the same neutral message for unknown addresses and for failed
+  sends. The reset token is only returned by the API when no provider is configured.
+- Email confirmation: `email_verifications` holds one live token per user (issuing a new one marks the
+  old used), 48 h expiry, `POST /api/auth/verify-email` sets `users.email_verified`. The client route is
+  `/verify?token=…`; it POSTs from an effect guarded by a ref because React 18 mounts twice in
+  development and the second POST would report a used token as an error.
+- `esc()` in the mail module escapes user-supplied values in HTML bodies. Names go into every message;
+  do not interpolate them raw.
+
 ## Accounts (no seeded people)
 
 - `server/lib/reference-data.js` holds the platform data: 18 categories, the sourced transformation
