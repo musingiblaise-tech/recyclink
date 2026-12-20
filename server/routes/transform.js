@@ -3,6 +3,7 @@ import { all, get, run, nowIso } from '../lib/db.js';
 import { currentUser, requireAuth } from '../lib/auth.js';
 import { str, num, int, json, uid } from '../lib/util.js';
 import { classifyImageWith, askModel, llmConfigured, visionProvider } from '../lib/llm.js';
+import { mediaFor, thumbFor } from '../lib/transform-media.js';
 
 const router = Router();
 
@@ -91,7 +92,10 @@ router.get('/transform/pathways', (req, res) => {
   }
   const rows = all(`SELECT * FROM transform_pathways WHERE ${where.join(' AND ')} ORDER BY material_slug, difficulty, title`, ...params);
   const materials = all("SELECT material_slug AS slug, material_name AS name, COUNT(*) n FROM transform_pathways WHERE status='published' GROUP BY material_slug ORDER BY n DESC");
-  res.json({ pathways: rows.map(pathwayRow), materials });
+  res.json({
+    pathways: rows.map((row) => ({ ...pathwayRow(row), media: thumbFor(row.slug) })),
+    materials,
+  });
 });
 
 router.get('/transform/pathways/:slug', (req, res) => {
@@ -109,6 +113,7 @@ router.get('/transform/pathways/:slug', (req, res) => {
   );
   res.json({
     pathway,
+    media: mediaFor(row.slug),
     sources: sourcesFor(row.id),
     market: marketSignal(pathway.materialSlug),
     relatedListings: related.map((l) => ({

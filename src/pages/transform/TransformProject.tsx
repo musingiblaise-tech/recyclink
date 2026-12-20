@@ -10,8 +10,13 @@ import { useToast } from '../../lib/toast';
 import { money } from '../../lib/format';
 import { Breadcrumb, Chip, Spinner } from '../../components/ui';
 import { MetaRow, Section, SourceList, type Pathway, type PlanDetail, type Source } from './shared';
+import { MaterialPlate, VideoTutorial, type PathwayMedia } from './Media';
 
-type Detail = { pathway: Pathway; sources: Source[]; market: { supplyListings: number; supplyQuantity: number; productListings: number }; relatedListings?: { publicId: string; title: string }[] };
+type Detail = {
+  pathway: Pathway; sources: Source[]; media: PathwayMedia | null;
+  market: { supplyListings: number; supplyQuantity: number; productListings: number };
+  relatedListings?: { publicId: string; title: string }[];
+};
 
 const LEVELS = [
   ['beginner', 'Beginner', 'Every step explained, with the reason behind it.'],
@@ -288,6 +293,19 @@ export default function TransformProject() {
               Showing machine translation from {translation.provider}. Review technical terms, quantities and safety notes before acting.
               <button type="button" onClick={() => setTranslation(null)} className="ms-1 underline underline-offset-2">Show the English original</button>
             </p>
+          )}
+
+          {detail?.media && (
+            <section aria-labelledby="watch">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 id="watch" className="text-[10px] uppercase tracking-[0.1em] text-muted">Watch it being made</h2>
+                <p className="text-[10.5px] text-muted">External tutorial · {detail.media.video.length}</p>
+              </div>
+              <div className="mt-2 grid gap-4 sm:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
+                <VideoTutorial video={detail.media.video} />
+                <MaterialPlate material={detail.media.material} />
+              </div>
+            </section>
           )}
 
           <section className="grid gap-6 sm:grid-cols-2">

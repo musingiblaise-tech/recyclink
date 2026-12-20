@@ -42,6 +42,9 @@ const CSP = [
   "script-src 'self'",
   "connect-src 'self'",
   "font-src 'self' data: https://fonts.gstatic.com",
+  // The Transform academy embeds external tutorials through the no-cookie
+  // player, and only after the reader presses play.
+  "frame-src https://www.youtube-nocookie.com",
   "frame-ancestors 'self'",
   "base-uri 'self'",
   "form-action 'self'",

@@ -28,6 +28,7 @@ export type Pathway = {
   status: string;
   reviewedBy: string | null;
   reviewedAt: string | null;
+  media?: { poster: string; materialImage: string } | null;
 };
 
 export type Source = { label: string; url: string | null; publisher: string | null; kind: string; claim: string | null };

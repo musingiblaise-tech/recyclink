@@ -12,8 +12,14 @@ import { date, money, num, timeAgo, unitLabel } from '../../lib/format';
 import { ListingCard, Price, type Listing } from '../../components/ListingCard';
 import { Avatar, Breadcrumb, Chip, DemoTag, ErrorState, Field, LoadingBlock, Modal, Verified } from '../../components/ui';
 
+type PathwayTeaser = {
+  slug: string; title: string; product: string; minutes: number; safety: string; difficulty: string;
+  media: { poster: string; materialImage: string } | null;
+};
+
 type Detail = {
   listing: Listing & { favorite: boolean; views: number };
+  pathways?: PathwayTeaser[];
   related: Listing[];
   seller: { name: string; publicId: string; bio?: string; memberSince?: string; activeListings: number; business: { name: string; slug: string; verified: boolean; logoColor: string } | null; avatarColor: string };
 };
@@ -51,6 +57,7 @@ export default function ListingDetail() {
   if (!data) return <LoadingBlock />;
 
   const { listing, seller, related } = data;
+  const pathways = data.pathways || [];
   const fashion = listing.kind === 'fashion';
   const canTransact = listing.priceType !== 'quote' && listing.price != null;
   const place = [listing.location.district, listing.location.province, listing.location.country].filter(Boolean).join(', ');
@@ -261,6 +268,41 @@ export default function ListingDetail() {
             </div>
           </div>
         </div>
+
+        {pathways.length > 0 && (
+          <section className="mt-12 border-t border-line pt-8">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <h2 className="font-display text-[19px] font-bold">What this material can become</h2>
+                <p className="mt-1 text-[12px] text-muted">
+                  Published SUKURA projects that start from {listing.category.name.toLowerCase()}, each with a tutorial.
+                </p>
+              </div>
+              <Link to={`/transform/academy?material=${listing.category.slug}`} className="text-[12px] font-semibold text-brand-700 hover:underline">
+                All {listing.category.name.toLowerCase()} projects →
+              </Link>
+            </div>
+            <div className="mt-4 grid gap-3 sm:grid-cols-3">
+              {pathways.map((p) => (
+                <Link
+                  key={p.slug} to={`/transform/project/${p.slug}`}
+                  className="group flex gap-3 rounded-[7px] border border-line bg-white p-2.5 transition-colors hover:border-line-2"
+                >
+                  {p.media?.poster && (
+                    <img src={p.media.poster} alt="" loading="lazy" className="h-14 w-[88px] shrink-0 rounded-[4px] object-cover" />
+                  )}
+                  <div className="min-w-0">
+                    <p className="text-[12.5px] font-semibold group-hover:text-brand-700">{p.product}</p>
+                    <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-muted">{p.title}</p>
+                    <p className="mt-1 text-[10.5px] text-muted num">
+                      {p.safety === 'professional-only' ? 'Referral' : p.minutes ? `${Math.round((p.minutes / 60) * 10) / 10} h` : ''}
+                    </p>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
 
         {related.length > 0 && (
           <section className="mt-12">

@@ -4,6 +4,7 @@ import { currentUser, requireAuth } from '../lib/auth.js';
 import { LISTING_SELECT, mapListing } from '../lib/serialize.js';
 import { uid, str, num, int, audit, notify, paginate, json, setting } from '../lib/util.js';
 import { upload } from '../lib/upload.js';
+import { thumbFor } from '../lib/transform-media.js';
 
 const router = Router();
 
@@ -108,8 +109,20 @@ router.get('/listings/:publicId', (req, res) => {
     row.seller_id
   );
   const sellerProfile = get('SELECT bio, created_at, country FROM users WHERE id = ?', row.seller_id);
+  // A material listing is also an answer to "what could this become?", so the
+  // page carries the published projects for that material.
+  const pathways = row.kind === 'material'
+    ? all(
+      `SELECT slug, title, product, minutes, safety, difficulty FROM transform_pathways
+       WHERE material_slug = ? AND status = 'published'
+       ORDER BY CASE safety WHEN 'household' THEN 0 WHEN 'workshop' THEN 1 ELSE 2 END, difficulty
+       LIMIT 3`,
+      row.category_slug
+    ).map((p) => ({ ...p, media: thumbFor(p.slug) }))
+    : [];
   res.json({
     listing: { ...mapListing(row), views: row.views + 1, favorite },
+    pathways,
     related,
     seller: {
       ...mapListing(row).seller,

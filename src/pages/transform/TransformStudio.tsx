@@ -367,6 +367,9 @@ export default function TransformStudio() {
                           className="group flex w-full items-start gap-4 px-5 py-4 text-start hover:bg-cream"
                         >
                           <span className="mt-1 font-display text-[12px] font-bold text-muted">{String(i + 1).padStart(2, '0')}</span>
+                          {p.media?.poster && (
+                            <img src={p.media.poster} alt="" loading="lazy" className="mt-0.5 hidden h-12 w-[86px] shrink-0 rounded-[3px] border border-line object-cover sm:block" />
+                          )}
                           <span className="min-w-0 flex-1">
                             <span className="flex flex-wrap items-baseline gap-x-2">
                               <span className="text-[13.5px] font-semibold group-hover:text-brand-700">{p.product}</span>

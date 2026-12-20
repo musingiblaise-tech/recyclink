@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { MEDIA } from '../lib/transform-media.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -86,8 +87,15 @@ router.get('/stats', (_req, res) => {
 
 router.get('/credits', (_req, res) => {
   const file = path.join(__dirname, '..', 'data', 'credits.json');
-  if (!fs.existsSync(file)) return res.json({ images: [], note: 'No credits file is present.' });
-  res.json(JSON.parse(fs.readFileSync(file, 'utf8')));
+  const base = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : { images: [], note: 'No credits file is present.' };
+  // Tutorial videos are third-party uploads: the channel keeps the rights, so
+  // they are attributed next to the photographs rather than buried in a modal.
+  res.json({
+    ...base,
+    videos: Object.values(MEDIA).map((m) => ({
+      title: m.video.title, author: m.video.author, url: m.video.url, poster: m.video.poster,
+    })),
+  });
 });
 
 router.post('/contact', (req, res) => {

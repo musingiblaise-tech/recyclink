@@ -119,9 +119,17 @@ export default function TransformAcademy() {
                   {rows.map((p) => (
                     <li key={p.slug}>
                       <Link to={`/transform/project/${p.slug}`} className="group grid gap-2 py-4 sm:grid-cols-[minmax(0,1fr)_130px_200px_80px_20px] sm:items-center sm:gap-4">
-                        <div className="min-w-0">
-                          <p className="text-[13.5px] font-semibold group-hover:text-brand-700">{p.product}</p>
-                          <p className="mt-0.5 line-clamp-1 text-[11.5px] text-muted">{p.title}</p>
+                        <div className="flex min-w-0 items-start gap-3">
+                          {p.media?.poster && (
+                            <img
+                              src={p.media.poster} alt="" loading="lazy"
+                              className="h-10 w-[70px] shrink-0 rounded-[3px] border border-line object-cover sm:h-11 sm:w-[78px]"
+                            />
+                          )}
+                          <div className="min-w-0">
+                            <p className="text-[13.5px] font-semibold group-hover:text-brand-700">{p.product}</p>
+                            <p className="mt-0.5 line-clamp-1 text-[11.5px] text-muted">{p.title}</p>
+                          </div>
                         </div>
                         <span className="text-[11.5px] text-ink-2">{p.materialName}</span>
                         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">

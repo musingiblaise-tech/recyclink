@@ -91,6 +91,26 @@ adds the sample world (password `Sukura2026!`, `@demo.sukura.rw` addresses) for 
 - The Transform nav item is `wideOnly`: the header hides it below `xl` because eight top-level items
   overflow at 1024px. It stays reachable from the More menu and the mobile sheet.
 
+## Tutorial media (photos and video on the Transform routes)
+
+- `server/lib/transform-media.js` is the only place that maps a pathway slug to media. Each entry
+  carries one credited material photograph (the same Commons file the marketplace uses for that
+  category) and one external YouTube tutorial whose id, channel and running time were read back from
+  YouTube's oEmbed endpoint before being written down. Posters are downloaded into
+  `public/img/tut/<slug>.jpg` at 640×360, so no third-party image is fetched on page load.
+- Adding a pathway means adding its media there too, or the page renders without the "Watch it being
+  made" block — that is deliberate: no poster, no block, never a stock photo standing in for a project
+  nobody filmed.
+- The embed is lazy. Nothing is requested from YouTube until the reader presses play, and the frame
+  points at `youtube-nocookie.com`, which is the one host allowed in `frame-src` in the CSP
+  (`server/index.js`). Adding another embed host means editing that line.
+- `GET /api/listings/:publicId` returns up to three published pathways for a material listing, so the
+  marketplace answers "what could this become?" from the same catalogue. It joins on
+  `listings.category_slug = transform_pathways.material_slug`; a new category needs a matching
+  pathway or the section stays hidden.
+- Tutorials are attributed on `/credits` (second table, fed by the same module). SUKURA does not host
+  or re-edit the footage and says so on every card.
+
 ## Accounts (no seeded people)
 
 - `server/lib/reference-data.js` holds the platform data: 18 categories, the sourced transformation
