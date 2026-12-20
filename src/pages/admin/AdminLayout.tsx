@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
   AlertTriangle, BookOpen, Database, ExternalLink, FileText, LayoutDashboard, ListTree,
-  Mail, Menu, Settings, Shield, Store, Users, X,
+  Mail, Menu, Settings, Shield, Store, Users, Wallet, X,
 } from 'lucide-react';
 import { Logo } from '../../components/Brand';
 import { useAuth } from '../../lib/auth';
@@ -17,6 +17,7 @@ const NAV = [
   ['/admin/reports', 'Reports', AlertTriangle],
   ['/admin/categories', 'Categories', ListTree],
   ['/admin/transform', 'AI Transform', BookOpen],
+  ['/admin/payments', 'Payments', Wallet],
   ['/admin/mail', 'Mail', Mail],
   ['/admin/settings', 'Settings', Settings],
   ['/admin/audit', 'Audit log', FileText],

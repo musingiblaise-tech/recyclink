@@ -111,7 +111,7 @@ export default function HowItWorks() {
         <section className="mt-12 grid gap-4 sm:grid-cols-3">
           {[
             ['No listing fee during the pilot', 'Publishing material is free. Premium placement and business subscriptions are not enabled yet.'],
-            ['Payments are arranged directly', 'SUKURA does not hold funds. Payment method and timing are agreed between the parties and recorded in the transaction note.'],
+            ['Payment handling is stated, not assumed', 'Each transaction page says which arrangement applies: recorded between the parties, collected by a mobile money provider, or held in escrow until delivery is confirmed.'],
             ['Disputes have a route', 'Either party can open a dispute. The transaction history, messages and collection events are preserved for review.'],
           ].map(([title, body]) => (
             <div key={title} className="rounded-[6px] border border-line bg-white p-4">

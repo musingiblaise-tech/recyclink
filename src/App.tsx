@@ -58,6 +58,7 @@ const AdminCategories = lazy(() => import('./pages/admin/AdminCategories'));
 const AdminSettings = lazy(() => import('./pages/admin/AdminSettings'));
 const AdminAudit = lazy(() => import('./pages/admin/AdminAudit'));
 const AdminMail = lazy(() => import('./pages/admin/AdminMail'));
+const AdminPayments = lazy(() => import('./pages/admin/AdminPayments'));
 const AdminTransform = lazy(() => import('./pages/admin/AdminTransform'));
 
 function RouteFallback() {
@@ -135,6 +136,7 @@ export default function App() {
           <Route path="settings" element={<AdminSettings />} />
           <Route path="transform" element={<AdminTransform />} />
           <Route path="audit" element={<AdminAudit />} />
+          <Route path="payments" element={<AdminPayments />} />
           <Route path="mail" element={<AdminMail />} />
         </Route>
       </Routes>

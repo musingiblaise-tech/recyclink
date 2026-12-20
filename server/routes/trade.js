@@ -3,6 +3,7 @@ import { all, get, run, nowIso, tx } from '../lib/db.js';
 import { currentUser, requireAuth } from '../lib/auth.js';
 import { uid, str, num, int, audit, notify, paginate, json } from '../lib/util.js';
 import { computeImpact, METHODOLOGY_VERSION } from '../lib/impact.js';
+import { paymentFor, paymentEvents, mapPayment, config as paymentConfig } from '../lib/payments.js';
 
 const router = Router();
 
@@ -315,6 +316,7 @@ router.get('/transactions/:publicId', requireAuth, (req, res) => {
   const requests = all('SELECT * FROM collection_requests WHERE transaction_id = ?', row.id);
   const impact = all('SELECT * FROM impact_records WHERE transaction_id = ?', row.id);
   const review = get('SELECT * FROM reviews WHERE transaction_id = ? AND author_id = ?', row.id, user.id);
+  const payment = paymentFor(row.id);
   res.json({
     transaction: mapTransaction(row, events),
     collectionRequests: requests,
@@ -322,6 +324,9 @@ router.get('/transactions/:publicId', requireAuth, (req, res) => {
     counterparty: counterpartyOf(row, user.id),
     review: review ? { rating: review.rating, body: review.body, createdAt: review.created_at } : null,
     canReview: row.status === 'completed' && !review,
+    payment: payment ? mapPayment(payment, paymentEvents(payment.id)) : null,
+    paymentConfig: paymentConfig(),
+    viewerRole: row.buyer_id === user.id ? 'buyer' : row.seller_id === user.id ? 'seller' : 'admin',
   });
 });
 

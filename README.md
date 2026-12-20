@@ -21,6 +21,44 @@ npm start        # NODE_ENV=production, serves dist/ and the API on one port
 npm run reset    # rebuild the demonstration database
 ```
 
+## Payments
+
+Money handling is a deployment decision, never a request parameter. A client cannot choose
+"record" and then claim it paid, and cannot choose escrow to hand SUKURA custody it is not
+licensed for. `PAYMENTS_MODE` sets one of three:
+
+| mode | who holds the money | status flow |
+| --- | --- | --- |
+| `record` (default) | nobody — the parties pay each other | `recorded → settled` |
+| `collection` | the provider debits the buyer and pays the seller | `pending → processing → paid`, `paid → refund_pending → refunded` |
+| `escrow` | SUKURA holds it until the buyer releases | `pending → processing → held → released`, `held → refund_pending → refunded` |
+
+Escrow stays off unless `PAYMENTS_ESCROW_ENABLED=true`. If escrow is requested without it, the
+API reports the requested mode but falls back to `record` — the transaction page then says so
+rather than pretending.
+
+**The provider is the authority, not the webhook body.** `POST /api/payments/webhook/:provider`
+checks the `x-paypack-signature` HMAC (SHA-256 of the raw body, base64, using
+`PAYPACK_WEBHOOK_SECRET`), then re-reads the status from Paypack before anything moves. A
+forged body claiming success cannot mark a payment paid. Replayed events are ignored through a
+unique index on `(payment_id, provider_event_id)`.
+
+Other rules the code enforces:
+
+- only the buyer starts a payment, and only on their own transaction, before collection;
+- only the buyer releases escrow, and only once the transaction is marked delivered;
+- the seller can never release their own funds or settle the buyer's record;
+- refunds and payouts need a transfer reference, so "refunded" means a transfer an operator
+  actually made, not a button that was pressed;
+- `PAYMENTS_PROVIDER=simulator` moves no money, is labelled in the interface, and is refused
+  when `NODE_ENV=production`.
+
+Live collection needs a Paypack merchant account (MTN MoMo, Airtel Money, Tigo Cash), the
+client credentials and a registered webhook pointing at
+`https://your-domain/api/payments/webhook/paypack`. Escrow additionally needs the licence and
+the refund policy described in the terms — the software is ready, the permission is not
+something code can grant.
+
 ## Going live
 
 Copy `.env.example` to `.env` and fill in what you have. Nothing in it is required to run the app;

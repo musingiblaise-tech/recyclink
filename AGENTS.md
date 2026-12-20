@@ -133,6 +133,25 @@ adds the sample world (password `Sukura2026!`, `@demo.sukura.rw` addresses) for 
 - Restore has been exercised end to end: damage a row, restore, confirm the row returns and the safety
   copy exists. Keep doing that after touching either script.
 
+## Payments
+
+- `server/lib/payments.js` owns the state machine. Every change goes through `move()`, which
+  refuses an edge that is not in `FLOW[mode]`. Do not write `UPDATE payments SET status` anywhere
+  else; a state that skipped the graph is a bug that shows up as money in the wrong place.
+- The mode comes from `PAYMENTS_MODE` and is never read from a request body. Escrow requires
+  `PAYMENTS_ESCROW_ENABLED=true`; without it `activeMode()` returns `record` and `config()` still
+  reports what was requested, so the interface can explain the difference.
+- Webhooks: verify `x-paypack-signature` over `req.rawBody` (kept by the `verify` hook in
+  `server/index.js`), then call `fetchProviderStatus()` and apply *that* result. Never trust the
+  status in the body, never trust the amount in the body. Return 503 when the provider cannot be
+  reached so it retries, rather than applying an unverified state.
+- Idempotency is a unique index on `(payment_id, provider_event_id)` plus the `already applied`
+  check in `applyProviderResult()`. A replay must leave exactly one event row.
+- `refunded` and `payout_status='paid'` require a transfer reference. They record a transfer a
+  human made; they do not make it.
+- Tests run against a copy of the database via `SUKURA_DATA_DIR` on a random port, with a fake
+  Paypack on 2527. Any test that touches money must run that way, not against the working data.
+
 ## Mail
 
 - `server/lib/mail.js` is the only sender. It never throws: it returns `{ok, transport, error, attempts}`

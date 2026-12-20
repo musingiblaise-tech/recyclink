@@ -13,6 +13,7 @@ import { ensureReferenceData } from './lib/reference-data.js';
 import authRoutes from './routes/auth.js';
 import catalogRoutes from './routes/catalog.js';
 import tradeRoutes from './routes/trade.js';
+import paymentRoutes from './routes/payments.js';
 import businessRoutes from './routes/business.js';
 import fashionRoutes from './routes/fashion.js';
 import reelsRoutes from './routes/reels.js';
@@ -32,7 +33,12 @@ const PORT = process.env.PORT || 12001;
 
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
-app.use(express.json({ limit: '2mb' }));
+// The raw body is kept for webhooks: a signature is computed over the exact
+// bytes the provider sent, not over a re-serialised object.
+app.use(express.json({
+  limit: '2mb',
+  verify: (req, _res, buf) => { req.rawBody = buf; },
+}));
 app.use(express.urlencoded({ extended: true, limit: '2mb' }));
 
 const CSP = [
@@ -89,6 +95,7 @@ app.use('/api/i18n', i18nRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api', catalogRoutes);
 app.use('/api', tradeRoutes);
+app.use('/api/payments', paymentRoutes);
 app.use('/api', businessRoutes);
 app.use('/api', fashionRoutes);
 app.use('/api', reelsRoutes);

@@ -86,7 +86,7 @@ export default function AdminSettings() {
                 ['Auth', 'Session cookie, HTTP-only'],
                 ['File storage', 'Local /uploads directory'],
                 ['Translation', 'MyMemory public API + glossary'],
-                ['Payments', 'Not connected'],
+                ['Payments', 'Record-only by default — see Payments'],
               ].map(([k, v]) => (
                 <li key={k} className="flex justify-between gap-3 px-4 py-2"><span className="text-muted">{k}</span><span className="text-end font-medium">{v}</span></li>
               ))}

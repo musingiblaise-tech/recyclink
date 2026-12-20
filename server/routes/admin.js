@@ -3,6 +3,7 @@ import { all, get, run, nowIso } from '../lib/db.js';
 import { requireAdmin } from '../lib/auth.js';
 import { str, int, audit, notify, slugify } from '../lib/util.js';
 import { recentDeliveries, mailTransport, mailConfigured } from '../lib/mail.js';
+import { config as paymentConfig, mapPayment, paymentEvents, fetchProviderStatus, mapProviderStatus, applyProviderResult } from '../lib/payments.js';
 
 const router = Router();
 router.use(requireAdmin);
@@ -247,6 +248,52 @@ router.get('/mail', (req, res) => {
       failed: get("SELECT COUNT(*) n FROM mail_deliveries WHERE status = 'failed'").n,
     },
   });
+});
+
+router.get('/payments', (req, res) => {
+  const status = str(req.query.status, 30);
+  const rows = all(
+    `SELECT p.*, t.public_id AS transaction_public_id, t.status AS transaction_status, l.title AS listing_title,
+            bu.name AS payer_name, se.name AS payee_name
+     FROM payments p JOIN transactions t ON t.id = p.transaction_id JOIN listings l ON l.id = t.listing_id
+     JOIN users bu ON bu.id = p.payer_id JOIN users se ON se.id = p.payee_id
+     ${status ? 'WHERE p.status = ?' : ''}
+     ORDER BY p.updated_at DESC LIMIT 200`,
+    ...(status ? [status] : [])
+  );
+  res.json({
+    config: paymentConfig(),
+    payments: rows.map((row) => ({
+      ...mapPayment(row, paymentEvents(row.id)),
+      transactionPublicId: row.transaction_public_id,
+      transactionStatus: row.transaction_status,
+      listingTitle: row.listing_title,
+      payerName: row.payer_name,
+      payeeName: row.payee_name,
+    })),
+    totals: {
+      held: get("SELECT COUNT(*) n FROM payments WHERE status = 'held'").n,
+      pendingRefund: get("SELECT COUNT(*) n FROM payments WHERE status = 'refund_pending'").n,
+      payoutDue: get("SELECT COUNT(*) n FROM payments WHERE payout_status = 'pending'").n,
+      failed: get("SELECT COUNT(*) n FROM payments WHERE status = 'failed'").n,
+    },
+  });
+});
+
+// Ask the provider what actually happened, for a payment whose callback never
+// arrived. The answer is applied only if it is a legal move.
+router.post('/payments/:publicId/refresh', async (req, res) => {
+  const payment = get('SELECT * FROM payments WHERE public_id = ?', req.params.publicId);
+  if (!payment) return res.status(404).json({ error: 'Payment not found.' });
+  const checked = await fetchProviderStatus(payment);
+  if (!checked.ok) return res.status(502).json({ error: checked.error });
+  if (!checked.status) return res.json({ applied: false, reason: 'The provider has no status for this reference yet.' });
+  const result = applyProviderResult(payment, mapProviderStatus(payment, checked.status), {
+    eventId: checked.eventId || null,
+    note: `Checked with the provider: ${checked.status}.`,
+  });
+  audit(req.user.id, 'payment.refresh', 'payment', payment.id, { status: checked.status }, req.ip);
+  res.json({ applied: result.changed, reason: result.reason || null, providerStatus: checked.status });
 });
 
 router.post('/impact/:id/verify', (req, res) => {

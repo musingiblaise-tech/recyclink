@@ -4,7 +4,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const dataDir = path.join(__dirname, '..', 'data');
+// SUKURA_DATA_DIR lets a second instance, or a test run, use its own copy of
+// the database and uploads without touching the working data.
+const dataDir = process.env.SUKURA_DATA_DIR || path.join(__dirname, '..', 'data');
 fs.mkdirSync(dataDir, { recursive: true });
 
 export const db = new DatabaseSync(path.join(dataDir, 'sukura.db'));
@@ -64,6 +66,47 @@ CREATE TABLE IF NOT EXISTS mail_deliveries (
   error TEXT,
   created_at TEXT NOT NULL
 );
+
+-- One payment per transaction. mode decides who holds the money: record means
+-- nobody does, collection means the seller is paid through the provider, escrow
+-- means SUKURA holds it until the buyer confirms delivery.
+CREATE TABLE IF NOT EXISTS payments (
+  id INTEGER PRIMARY KEY,
+  public_id TEXT UNIQUE NOT NULL,
+  transaction_id INTEGER NOT NULL REFERENCES transactions(id) ON DELETE CASCADE,
+  mode TEXT NOT NULL,
+  provider TEXT NOT NULL,
+  status TEXT NOT NULL,
+  amount REAL NOT NULL,
+  currency TEXT NOT NULL DEFAULT 'RWF',
+  payer_id INTEGER NOT NULL REFERENCES users(id),
+  payee_id INTEGER NOT NULL REFERENCES users(id),
+  provider_ref TEXT,
+  payer_phone TEXT,
+  instructions TEXT,
+  payout_status TEXT NOT NULL DEFAULT 'none',
+  payout_ref TEXT,
+  released_at TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_payments_transaction ON payments(transaction_id);
+
+CREATE TABLE IF NOT EXISTS payment_events (
+  id INTEGER PRIMARY KEY,
+  payment_id INTEGER NOT NULL REFERENCES payments(id) ON DELETE CASCADE,
+  status TEXT NOT NULL,
+  note TEXT,
+  actor_id INTEGER REFERENCES users(id),
+  provider_event_id TEXT,
+  payload TEXT,
+  created_at TEXT NOT NULL
+);
+
+-- Provider webhooks repeat. A repeated event must not move the money twice.
+CREATE UNIQUE INDEX IF NOT EXISTS idx_payment_events_provider
+  ON payment_events(payment_id, provider_event_id);
 
 CREATE TABLE IF NOT EXISTS countries (
   code TEXT PRIMARY KEY,
