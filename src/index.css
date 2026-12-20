@@ -251,7 +251,7 @@
     color: var(--color-muted);
     padding: 9px 14px;
     border-bottom: 1px solid var(--color-line);
-    background: #fbfbf8;
+    background: var(--color-sand);
     white-space: nowrap;
   }
   .table tbody td {
@@ -260,7 +260,7 @@
     vertical-align: middle;
   }
   .table tbody tr:last-child td { border-bottom: 0; }
-  .table tbody tr:hover { background: #fbfbf8; }
+  .table tbody tr:hover { background: color-mix(in srgb, var(--color-sand) 55%, transparent); }
   .num { font-variant-numeric: tabular-nums; }
 
   .link { color: var(--color-brand-700); font-weight: 500; }
@@ -348,3 +348,23 @@
 [data-theme='dark'] option { background-color: var(--color-paper); color: var(--color-ink); }
 [data-theme='dark'] .btn-white { background: #f3f5f2; color: #0c2a20; }
 [data-theme='dark'] :is(.card, .panel) { box-shadow: none; }
+
+/* Callouts written with literal tints (#fdf8ec, #e8f3ec and friends) would stay
+   bright on dark ground, so the tinted surfaces and their borders follow the theme.
+   Matched on the class text because Tailwind emits the hex into the class name. */
+[data-theme='dark'] [class*="bg-[#fdf"],
+[data-theme='dark'] [class*="bg-[#fbf"],
+[data-theme='dark'] [class*="bg-[#f5f"],
+[data-theme='dark'] [class*="bg-[#e8f"],
+[data-theme='dark'] [class*="bg-[#f7f"],
+[data-theme='dark'] [class*="bg-[#faf"] { background-color: var(--color-sand) !important; }
+
+[data-theme='dark'] [class*="border-[#f0"],
+[data-theme='dark'] [class*="border-[#e5d"],
+[data-theme='dark'] [class*="border-[#efe"] { border-color: var(--color-line-2) !important; }
+
+[data-theme='dark'] [class*="text-[#5c4a16"],
+[data-theme='dark'] [class*="text-[#8a6"],
+[data-theme='dark'] [class*="text-[#7a5"] { color: #e4d7a6 !important; }
+[data-theme='dark'] [class*="text-[#8c2"],
+[data-theme='dark'] [class*="text-[#a3"] { color: #f0b9b3 !important; }
