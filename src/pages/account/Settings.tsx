@@ -1,3 +1,4 @@
+import { PasswordInput } from '../../components/ui';
 import { useEffect, useState } from 'react';
 import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
@@ -111,13 +112,13 @@ export default function Settings() {
             <p className="mt-0.5 text-[11px] text-muted">Use at least 8 characters.</p>
             <div className="mt-3 space-y-3">
               <Field label="Current password" required>
-                <input type="password" autoComplete="current-password" value={pw.currentPassword} onChange={(e) => setPw({ ...pw, currentPassword: e.target.value })} className="input" required />
+                <PasswordInput autoComplete="current-password" value={pw.currentPassword} onChange={(e) => setPw({ ...pw, currentPassword: e.target.value })} className="" required />
               </Field>
               <Field label="New password" required>
-                <input type="password" autoComplete="new-password" minLength={8} value={pw.newPassword} onChange={(e) => setPw({ ...pw, newPassword: e.target.value })} className="input" required />
+                <PasswordInput autoComplete="new-password" minLength={8} value={pw.newPassword} onChange={(e) => setPw({ ...pw, newPassword: e.target.value })} className="" required />
               </Field>
               <Field label="Confirm new password" required>
-                <input type="password" autoComplete="new-password" minLength={8} value={pw.confirm} onChange={(e) => setPw({ ...pw, confirm: e.target.value })} className="input" required />
+                <PasswordInput autoComplete="new-password" minLength={8} value={pw.confirm} onChange={(e) => setPw({ ...pw, confirm: e.target.value })} className="" required />
               </Field>
             </div>
             <button type="submit" className="btn btn-outline btn-sm mt-4 w-full justify-center" disabled={pwBusy}>{pwBusy ? <Spinner size={13} /> : null} Change password</button>

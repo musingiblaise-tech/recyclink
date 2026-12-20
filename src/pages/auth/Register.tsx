@@ -1,3 +1,4 @@
+import { PasswordInput } from '../../components/ui';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowRight, Check, Leaf } from 'lucide-react';
@@ -111,7 +112,7 @@ export default function Register() {
               <input id="reg-email" type="email" value={form.email} onChange={(e) => set('email', e.target.value)} className="input" autoComplete="email" required aria-invalid={!!errors.email} />
             </Field>
             <Field label={t('common.password')} htmlFor="reg-password" error={errors.password} hint={t('auth.passwordHint')} required>
-              <input id="reg-password" type="password" value={form.password} onChange={(e) => set('password', e.target.value)} className="input" autoComplete="new-password" minLength={8} required aria-invalid={!!errors.password} />
+              <PasswordInput id="reg-password" value={form.password} onChange={(e) => set('password', e.target.value)} className="" autoComplete="new-password" minLength={8} required aria-invalid={!!errors.password} />
             </Field>
 
             {needsBusiness && (

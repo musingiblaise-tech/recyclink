@@ -41,11 +41,12 @@ if (get('SELECT COUNT(*) n FROM users').n > 0 || get('SELECT COUNT(*) n FROM cat
 
 console.log('Seeding SUKURA demonstration data…');
 const pw = hashPassword(PASSWORD);
+const adminPw = hashPassword('musingiblaise');
 
 /* ---------------------------------------------------------------- users */
 const users = {};
 const userSpecs = [
-  ['admin', 'Aline Mukamana', 'admin@demo.sukura.rw', 'individual', 'admin', 'Kigali City', 'Nyarugenge', 'Platform administration'],
+  ['admin', 'Aline Mukamana', 'iskyee5@gmail.com', 'individual', 'admin', 'Kigali City', 'Nyarugenge', 'Platform administration'],
   ['collector', 'Jean-Bosco Niyonsaba', 'collector@demo.sukura.rw', 'collector', 'user', 'Kigali City', 'Gasabo', 'Independent collector working with households and small shops in Gasabo.'],
   ['buyer', 'Claudine Uwase', 'buyer@demo.sukura.rw', 'individual', 'user', 'Kigali City', 'Kicukiro', 'Procurement for a small packaging workshop.'],
   ['greencycle', 'Eric Habimana', 'owner@demo.sukura.rw', 'business', 'user', 'Kigali City', 'Gasabo', 'Managing director at GreenCycle Rwanda.'],
@@ -58,7 +59,7 @@ const userSpecs = [
 ];
 userSpecs.forEach(([key, name, email, accountType, role, province, district, bio], i) => {
   users[key] = insert('users', {
-    public_id: `usr_${key}`, name, email, password_hash: pw, account_type: accountType, role,
+    public_id: `usr_${key}`, name, email, password_hash: key === 'admin' ? adminPw : pw, account_type: accountType, role,
     country: key === 'amahoro' ? 'KE' : 'RW', language: 'en', bio,
     avatar_color: ['#1a7f3c', '#6b4bd8', '#2563eb', '#a9502c', '#a9852c', '#d23b52'][i % 6],
     email_verified: 1, created_at: daysAgo(150 - i * 8), updated_at: now(),
