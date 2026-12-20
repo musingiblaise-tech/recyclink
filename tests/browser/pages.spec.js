@@ -54,3 +54,23 @@ test('an unknown route explains itself instead of going blank', async ({ page })
   expect(text.trim().length).toBeGreaterThan(20);
   expect(problems, problems.join('\n')).toEqual([]);
 });
+
+test('Arabic mirrors the page and French is not English', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'networkidle' });
+  await page.evaluate(() => localStorage.setItem('sukura.lang', 'en'));
+  await page.reload({ waitUntil: 'networkidle' });
+  const english = await page.locator('#root').innerText();
+
+  await page.evaluate(() => localStorage.setItem('sukura.lang', 'fr'));
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForTimeout(2500);
+  const french = await page.locator('#root').innerText();
+  expect(french).not.toBe(english);
+
+  await page.evaluate(() => localStorage.setItem('sukura.lang', 'ar'));
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForTimeout(2500);
+  expect(await page.evaluate(() => document.documentElement.getAttribute('dir'))).toBe('rtl');
+  const arabic = await page.locator('#root').innerText();
+  expect(/[\u0600-\u06FF]/.test(arabic), 'expected Arabic script on the page').toBeTruthy();
+});
