@@ -607,6 +607,18 @@ CREATE TABLE IF NOT EXISTS audit_logs (
   created_at TEXT NOT NULL
 );
 
+-- What people looked for, so the box can offer it back. Kept per user, trimmed
+-- to the most recent twenty, and never shown to anyone else.
+CREATE TABLE IF NOT EXISTS search_history (
+  id INTEGER PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  query TEXT NOT NULL,
+  results INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_search_history_user ON search_history(user_id, created_at);
+
 CREATE TABLE IF NOT EXISTS saved_searches (
   id INTEGER PRIMARY KEY,
   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -726,6 +738,9 @@ function ensureColumn(table, column, definition) {
 
 ensureColumn('reviews', 'transaction_id', 'INTEGER REFERENCES transactions(id)');
 ensureColumn('impact_records', 'verified_at', 'TEXT');
+// Normalised text for search. Written by the application on every listing change
+// so a query can match whole words instead of substrings ("desk" is not "desktop").
+ensureColumn('listings', 'search_text', 'TEXT');
 
 // Created after the column exists, so an older database upgrades cleanly.
 db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_reviews_transaction_author ON reviews(transaction_id, author_id) WHERE transaction_id IS NOT NULL');

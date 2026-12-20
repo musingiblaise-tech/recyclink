@@ -3,6 +3,7 @@ import { Route, Routes } from 'react-router-dom';
 import { PublicLayout, RequireAuth, ScrollToTop } from './components/Layout';
 import { Spinner } from './components/ui';
 const Home = lazy(() => import('./pages/Home'));
+const Search = lazy(() => import('./pages/search/Search'));
 const Marketplace = lazy(() => import('./pages/marketplace/Marketplace'));
 const ListingDetail = lazy(() => import('./pages/marketplace/ListingDetail'));
 const Sell = lazy(() => import('./pages/marketplace/Sell'));
@@ -77,6 +78,7 @@ export default function App() {
       <Routes>
         <Route element={<PublicLayout />}>
           <Route index element={<Home />} />
+          <Route path="search" element={<Search />} />
           <Route path="marketplace" element={<Marketplace />} />
           <Route path="listings/:publicId" element={<ListingDetail />} />
           <Route path="sell" element={<RequireAuth><Sell /></RequireAuth>} />

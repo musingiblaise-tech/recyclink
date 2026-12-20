@@ -59,6 +59,43 @@ client credentials and a registered webhook pointing at
 the refund policy described in the terms — the software is ready, the permission is not
 something code can grant.
 
+## Search
+
+One search box, five languages. A Kinyarwanda speaker typing `amapoto` gets the PET bottles
+listing, because the word is mapped to a concept and the concept carries every word for it:
+
+```
+query ──► lexicon ──► concepts ──► alternatives ──► SQL ──► ranked rows
+"amapoto"  bottle     Bottles      bottle, bottles, amacupa, amapoto,
+                                    bouteilles, chupa, زجاجة, PET …
+```
+
+The lexicon lives in `server/lib/search-lexicon.js` and is maintained by hand — about thirty
+commercial concepts (bottles, cardboard, copper, denim, compost, furniture…) with the words a
+speaker would actually use in English, Kinyarwanda, French, Swahili and Arabic. Where a
+translation was uncertain it was left out rather than guessed: a missing word costs one search,
+a wrong one costs trust. Add a concept when the catalogue grows.
+
+- A `broad` concept is the category itself, so `plastiki` may widen to every plastics listing.
+  An item concept never widens: `amapoto` finds bottle listings, not everything made of glass.
+- Words you type narrow each other, and anything the lexicon does not know is matched literally,
+  so unusual queries still work.
+- Matching is on whole words from a normalised `listings.search_text` column, written on every
+  listing save and backfilled at boot. `desk` does not match `desktop`.
+- If nothing is found at all, the query is machine-translated once and retried, and the page says
+  so: *translated from Kinyarwanda*. If there is still nothing, it offers the nearest lexicon word
+  (`vottles` → bottles) instead of an empty box.
+
+`GET /api/search?q=` returns listings (ranked, paginated) plus businesses, designers, reels,
+collections, transport providers and transformation guides with real counts. `GET
+/api/search/suggest?q=` powers the header type-ahead. History is per user, capped at twenty
+entries; saved searches keep the query so they reopen with one click. The marketplace filter uses
+the same matcher, so `?q=amapoto` works there too.
+
+**What it does not do:** it is not a general translator. Words outside the lexicon are matched as
+written, and synonyms the lexicon does not list will not be found. That is the honest limit of a
+curated lexicon, and the reason it is easy to extend.
+
 ## Going live
 
 Copy `.env.example` to `.env` and fill in what you have. Nothing in it is required to run the app;
@@ -197,6 +234,9 @@ Two rules hold the catalogue honest:
 - **GPS tracking.** Logistics records statuses, not live vehicle positions.
 - **External market data.** NISR, REMA and RDB appear as integration points with no dataset imported.
 - **Media processing.** Uploads are stored as sent; there is no thumbnail or transcode step.
+- **Search coverage.** The lexicon is curated, not a full dictionary. Words outside it are matched
+  literally, so an unlisted synonym in any language will not find the listing. Extending it is a
+  data edit, and the concepts are listed in `server/lib/search-lexicon.js`.
 - **AI material identification.** Uses a vision model when `AI_VISION_*` is set and says so in the
   result. Without it, the tool falls back to colour and texture analysis on the device and labels the
   answer as such. Neither is a laboratory grade.

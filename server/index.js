@@ -12,6 +12,8 @@ import { ensureReferenceData } from './lib/reference-data.js';
 
 import authRoutes from './routes/auth.js';
 import catalogRoutes from './routes/catalog.js';
+import searchRoutes from './routes/search.js';
+import { ensureSearchIndex } from './lib/search.js';
 import tradeRoutes from './routes/trade.js';
 import paymentRoutes from './routes/payments.js';
 import businessRoutes from './routes/business.js';
@@ -93,6 +95,7 @@ app.get('/api/health', (_req, res) => {
 app.use('/api/setup', setupRoutes);
 app.use('/api/i18n', i18nRoutes);
 app.use('/api/auth', authRoutes);
+app.use('/api/search', searchRoutes);
 app.use('/api', catalogRoutes);
 app.use('/api', tradeRoutes);
 app.use('/api/payments', paymentRoutes);
@@ -129,6 +132,9 @@ setInterval(sweepSessions, 6 * 3600 * 1000);
 // Categories, settings and the transformation catalogue are platform data, not
 // sample data, so every boot makes sure they exist.
 ensureReferenceData();
+// Listings written before the search column existed get their text filled in
+// once, here, rather than on every query.
+ensureSearchIndex();
 
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`SUKURA API listening on :${PORT}`);

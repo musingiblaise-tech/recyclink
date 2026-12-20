@@ -40,7 +40,7 @@ export default function Home() {
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    navigate(query.trim() ? `/marketplace?q=${encodeURIComponent(query.trim())}` : '/marketplace');
+    navigate(query.trim() ? `/search?q=${encodeURIComponent(query.trim())}` : '/search');
   };
 
   return (

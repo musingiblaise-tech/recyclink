@@ -152,6 +152,26 @@ adds the sample world (password `Sukura2026!`, `@demo.sukura.rw` addresses) for 
 - Tests run against a copy of the database via `SUKURA_DATA_DIR` on a random port, with a fake
   Paypack on 2527. Any test that touches money must run that way, not against the working data.
 
+## Search
+
+- `server/lib/search-lexicon.js` is data, not code: concepts with their words in five languages,
+  plus the category and subtype they map to. Every form must be a word someone would really type;
+  a wrong translation is worse than a missing one.
+- `server/lib/search.js` owns matching. `listingWhere()` is the single source of the SQL predicate —
+  the search page and the marketplace `?q=` filter both use it, so they can never disagree.
+- Listings are matched on `listings.search_text`, written by `searchTextFor()` on create and update
+  and backfilled at boot by `ensureSearchIndex()`. If you add a searchable column to listings, add it
+  to `searchTextFor()` or it will silently never match.
+- Patterns are `% form %` against a padded string, which is what keeps `desk` out of `desktop`.
+  Do not switch back to bare `%form%`.
+- `broad: true` on a concept means "this word is the category", so it may widen to the whole
+  category. Never mark an item concept broad: `amapoto` must not return every glass listing.
+- Two concepts that share a word both apply, and groups are ANDed. That is deliberate — every word
+  you type narrows — but it means duplicate forms across concepts silently narrow a search. Check
+  for collisions when adding a word (the `ibyuma` / steel case).
+- `/api/search` answers with `concepts` (how the query was read) and `translatedFrom` when the
+  machine fallback ran. The UI must show those, or people cannot tell why they got these results.
+
 ## Mail
 
 - `server/lib/mail.js` is the only sender. It never throws: it returns `{ok, transport, error, attempts}`
