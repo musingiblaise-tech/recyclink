@@ -74,6 +74,11 @@ adds the sample world (password `Sukura2026!`, `@demo.sukura.rw` addresses) for 
   With mail configured the reset token is never returned by the API.
 - Impact figures come from `server/lib/impact.js` methodology and are marked unverified until an admin
   verifies the underlying transaction.
+- No payment provider is connected. A transaction records the agreed price and stops there; money moves
+  outside the platform, and the listing page says so. Adding Paypack/MTN MoMo or Stripe means a new
+  `payments` table, webhook verification and an escrow state machine — not a button.
+- Backups exist as scripts (`npm run backup` / `npm run restore`) but nothing schedules them yet. Until
+  a host cron or platform scheduler runs the backup, a deployment has no backups in practice.
 
 ## AI Transform (added with the waste-to-value bench)
 
@@ -110,6 +115,23 @@ adds the sample world (password `Sukura2026!`, `@demo.sukura.rw` addresses) for 
   pathway or the section stays hidden.
 - Tutorials are attributed on `/credits` (second table, fed by the same module). SUKURA does not host
   or re-edit the footage and says so on every card.
+
+## Deploying and backups
+
+- `Dockerfile` is two stages: `npm ci && npm run build`, then a runtime with `npm ci --omit=dev`,
+  `dist/`, `server/` and `scripts/`. It runs as `node` (uid 1000), declares the two volumes and a
+  `HEALTHCHECK`. `.dockerignore` excludes `server/data/*.db*` and `server/uploads/*`, so a developer
+  database is never baked into an image — a fresh container reports `needsSetup: true`.
+- `GET /api/health` is unauthenticated on purpose and does real work: `SELECT 1` on the database and a
+  write-access check on the uploads folder, answering `503` when either fails. Do not turn it into a
+  `{ok:true}` stub; the platform health check acts on that status.
+- `scripts/backup.mjs` snapshots with `VACUUM INTO` from a read-only connection, so it runs safely
+  against a live server and produces one file without `-wal`. `scripts/restore.mjs` refuses while the
+  API answers on `PORT` (unless `--force`), verifies the SHA-256 in `manifest.json`, copies the current
+  database and uploads into `server/data/.pre-restore-<stamp>/` first, and clears stale `-wal`/`-shm`
+  before writing. Both are `npm run backup` / `npm run restore`.
+- Restore has been exercised end to end: damage a row, restore, confirm the row returns and the safety
+  copy exists. Keep doing that after touching either script.
 
 ## Accounts (no seeded people)
 

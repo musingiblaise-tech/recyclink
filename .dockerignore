@@ -1,0 +1,17 @@
+node_modules
+dist
+.git
+.gitignore
+backups
+*.log
+*.tmp.mjs
+.env
+.env.*
+.agent_tmp
+# Never bake a developer database or uploaded user files into an image.
+server/data/*.db
+server/data/*.db-wal
+server/data/*.db-shm
+server/data/outbox.log
+server/data/.pre-restore-*
+server/uploads/*

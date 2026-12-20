@@ -54,8 +54,60 @@ Free-tier options: **Render** or **Railway** (Node service with a persistent dis
 for the client with the API hosted separately — then point the Vite proxy at the API origin and allow
 the frontend origin on the API.
 
-A single-process deployment needs two things: a persistent volume for `server/data/sukura.db` and
-`server/uploads/`, and a nightly copy of the database (`sqlite3 sukura.db ".backup backup.db"`).
+### Docker
+
+The image builds the client and runs one process as a non-root user. Two volumes hold everything that
+must survive a redeploy: the SQLite database and the uploaded files.
+
+```bash
+cp .env.example .env      # optional, but this is where mail and the model keys go
+docker compose up -d --build
+curl localhost:12001/api/health
+```
+
+`GET /api/health` answers `200` with `{"ok":true,"checks":{"database":true,"storage":true}}` when the
+database opens and the uploads volume is writable, and `503` when either fails, so a platform health
+check can restart the container instead of routing traffic to a broken process. The image ships its own
+`HEALTHCHECK`, and `docker compose ps` shows the result.
+
+Without Docker, the same single process runs anywhere Node 24 does:
+
+```bash
+npm ci && npm run build
+NODE_ENV=production PORT=8080 node server/index.js
+```
+
+Free-tier hosts that give a persistent disk: **Render**, **Railway**, **Fly.io**. Mount the disk at
+`server/data` and `server/uploads`. Cloudflare Pages alone cannot host this: the API, the database and
+`/uploads` are the same process.
+
+### Backups
+
+```bash
+npm run backup                       # → backups/sukura-<timestamp>/ (keeps the last 7)
+npm run backup -- --out /mnt/x --keep 30
+npm run restore -- backups/sukura-2026-12-20T05-42-24
+```
+
+`npm run backup` is safe to run while the server is up: it copies the database with `VACUUM INTO`
+rather than copying the file, so the snapshot is one consistent file with no `-wal` beside it, then
+tars the uploads folder and writes a `manifest.json` with row counts and a SHA-256 of the database.
+
+`npm run restore` refuses to run while the API answers on `PORT` (pass `--force` if you know it is not
+writing), checks the checksum first, keeps the current database and uploads in
+`server/data/.pre-restore-<timestamp>/`, and prints the row counts it restored. A backup that has never
+been restored is not a backup: run the restore once against a scratch copy before you rely on it.
+
+Inside the container the scripts are present too:
+
+```bash
+docker compose exec sukura node scripts/backup.mjs --out /app/server/data/backups --keep 14
+docker cp sukura-sukura-1:/app/server/data/backups ./backups
+```
+
+Schedule it with cron on the host (`0 2 * * * cd /srv/sukura && npm run backup -- --out /srv/backups`)
+and copy the folder somewhere else. A backup that lives only on the same disk as the database does not
+protect you from that disk failing.
 
 ## AI Transform and the Transform Academy
 

@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { uploadsDir } from './lib/upload.js';
+import { get } from './lib/db.js';
 import { sweepSessions } from './lib/auth.js';
 import { ensureReferenceData } from './lib/reference-data.js';
 
@@ -62,7 +63,26 @@ app.use((req, res, next) => {
 
 app.use('/uploads', express.static(uploadsDir, { maxAge: '7d' }));
 
-app.get('/api/health', (_req, res) => res.json({ ok: true, service: 'sukura-api', time: new Date().toISOString() }));
+const APP_VERSION = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8')).version;
+
+// Probes the two things that actually break: the database and the uploads
+// volume. Answers 503 when either fails, so an orchestrator can restart the
+// container instead of sending traffic to a process that cannot serve it.
+app.get('/api/health', (_req, res) => {
+  const checks = { database: false, storage: false };
+  try { checks.database = !!get('SELECT 1 AS ok'); } catch { /* reported below */ }
+  try { fs.accessSync(uploadsDir, fs.constants.W_OK); checks.storage = true; } catch { /* reported below */ }
+  const healthy = checks.database && checks.storage;
+  res.status(healthy ? 200 : 503).json({
+    ok: healthy,
+    service: 'sukura-api',
+    version: APP_VERSION,
+    environment: process.env.NODE_ENV || 'development',
+    uptime: Math.round(process.uptime()),
+    time: new Date().toISOString(),
+    checks,
+  });
+});
 
 app.use('/api/setup', setupRoutes);
 app.use('/api/i18n', i18nRoutes);
