@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowRight, BarChart3, CheckCircle2, Cpu, Leaf, Package, Play, Search, ShieldCheck,
-  ShoppingBag, Shirt, Sparkles, Truck, Globe2, PlayCircle, ArrowUpRight,
+  ShoppingBag, Sparkles, Truck, Globe2, PlayCircle, ArrowUpRight,
 } from 'lucide-react';
 import { api } from '../lib/api';
 import { useI18n, categoryLabel } from '../lib/i18n';
@@ -13,7 +13,6 @@ import { SectionHead, DemoTag, Chip } from '../components/ui';
 type HomeData = {
   featured: Listing[];
   latest: Listing[];
-  fashion: Listing[];
   categories: { slug: string; name: string; division: string; n: number }[];
   counts: { listings: number; businesses: number; materialsKg: number; provinces: number };
   reels: { id: number; publicId: string; title: string; poster: string; category: string; views: number; likes: number; creator: { name: string; color: string } }[];
@@ -109,12 +108,11 @@ export default function Home() {
             sub={t('home.divSub')}
             action={<Link to="/marketplace" className="btn btn-outline btn-pill btn-sm h-9 px-4">{t('actions.exploreAll')} <ArrowRight size={14} className="flip-x" /></Link>}
           />
-          <div className="mt-8 grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-5">
+          <div className="mt-8 grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-4">
             <DivisionCard index="01" title={t('nav.marketplace')} description={t('div.marketplace')} image="/img/div-market.jpg" to="/marketplace" tone="#1a7f3c" icon={<ShoppingBag size={17} />} />
-            <DivisionCard index="02" title={t('nav.fashion')} description={t('div.fashion')} image="/img/div-fashion.jpg" to="/fashion" tone="#6b4bd8" icon={<Shirt size={17} />} />
-            <DivisionCard index="03" title={t('nav.business')} description={t('div.business')} image="/img/div-business.jpg" to="/business" tone="#2563eb" icon={<BarChart3 size={17} />} />
-            <DivisionCard index="04" title={t('nav.intelligence')} description={t('div.intelligence')} image="/img/div-intelligence.jpg" to="/intelligence" tone="#0c2a20" icon={<Cpu size={17} />} />
-            <DivisionCard index="05" title={t('nav.reels')} description={t('div.reels')} image="/img/div-reels.jpg" to="/reels" tone="#d23b52" icon={<Play size={17} />} />
+            <DivisionCard index="02" title={t('nav.business')} description={t('div.business')} image="/img/ed-truck.jpg" to="/business" tone="#2563eb" icon={<BarChart3 size={17} />} />
+            <DivisionCard index="03" title={t('nav.intelligence')} description={t('div.intelligence')} image="/img/div-intelligence.jpg" to="/intelligence" tone="#0c2a20" icon={<Cpu size={17} />} />
+            <DivisionCard index="04" title={t('nav.reels')} description={t('div.reels')} image="/img/div-reels.jpg" to="/reels" tone="#d23b52" icon={<Play size={17} />} />
           </div>
           <div className="mt-4 grid grid-cols-2 gap-3.5 sm:grid-cols-4">
             {[
@@ -221,46 +219,6 @@ export default function Home() {
                 </li>
               ))}
             </ol>
-          </div>
-        </div>
-      </section>
-
-      {/* --------------------------------------------------------------- fashion */}
-      <section className="border-y border-line bg-[#f2f0e8] py-14 lg:py-16">
-        <div className="container-page grid items-center gap-8 lg:grid-cols-[1.1fr_1fr] lg:gap-14">
-          <div className="relative overflow-hidden rounded-[10px]">
-            <img src="/img/ed-market.jpg" alt="Second-hand clothing hanging at a market" className="aspect-[4/3] w-full object-cover" loading="lazy" />
-            <div className="absolute bottom-0 start-0 m-3.5 max-w-[260px] rounded-[8px] bg-white/95 p-3 backdrop-blur">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-brand-700">Textile exchange</p>
-              <p className="mt-1 text-[12px] leading-snug text-ink-2">Offcuts, deadstock and reusable garments, listed and sold by weight.</p>
-              <Link to="/marketplace?category=textiles" className="mt-1.5 inline-flex items-center gap-1 text-[11.5px] font-semibold text-brand-700">
-                See material listings <ArrowRight size={12} className="flip-x" />
-              </Link>
-            </div>
-          </div>
-          <div>
-            <span className="rule-label start-only">Circular fashion</span>
-            <h2 className="mt-3 font-editorial text-[clamp(30px,3.4vw,44px)] font-medium leading-[1.06] tracking-[-0.02em] text-forest-950">
-              The material already exists.
-            </h2>
-            <p className="mt-4 max-w-md text-[13.5px] leading-relaxed text-ink-2">
-              SUKURA FASHION connects designers, tailors and textile recovery businesses with buyers who care where a garment came from. Collections are built from what is already on the shelf: offcuts, deadstock, repaired and re-cut pieces.
-            </p>
-            <div className={`mt-6 grid grid-cols-3 gap-2.5 ${data && data.fashion.length ? '' : 'hidden'}`}>
-              {data?.fashion.slice(0, 3).map((item) => (
-                <Link key={item.id} to={`/listings/${item.publicId}`} className="group">
-                  <div className="overflow-hidden rounded-[6px] bg-sand">
-                    <img src={item.images[0]} alt="" className="aspect-[3/4] w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" loading="lazy" />
-                  </div>
-                  <p className="mt-1.5 line-clamp-1 text-[11px] font-medium text-ink">{item.title}</p>
-                  <p className="text-[10.5px] text-muted">{money(item.price, item.currency)}</p>
-                </Link>
-              ))}
-            </div>
-            <div className="mt-6 flex flex-wrap gap-2">
-              <Link to="/fashion" className="btn btn-dark btn-sm">Explore SUKURA Fashion <ArrowRight size={13} className="flip-x" /></Link>
-              <Link to="/designers" className="btn btn-outline btn-sm">Designer directory</Link>
-            </div>
           </div>
         </div>
       </section>

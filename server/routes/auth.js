@@ -69,7 +69,7 @@ router.post('/register', async (req, res) => {
       `INSERT INTO businesses (public_id, owner_id, name, slug, industry, country, city, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       uid('biz_'), userId, businessName, slug,
-      accountType === 'designer' ? 'Circular fashion' : 'Recycling & materials', country, str(req.body.city, 80), now
+      'Recycling & materials', country, str(req.body.city, 80), now
     ).lastInsertRowid);
     run('INSERT INTO business_members (business_id, user_id, role) VALUES (?, ?, ?)', businessId, userId, 'owner');
   }

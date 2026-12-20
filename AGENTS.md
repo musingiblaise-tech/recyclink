@@ -1,7 +1,7 @@
 # SUKURA — repository notes
 
 Circular-economy platform for Rwanda: marketplace, AI workspace, intelligence, reels, business tools,
-logistics, impact, global directory and circular fashion. React + Vite frontend, Express + SQLite API.
+logistics, impact and a global directory. React + Vite frontend, Express + SQLite API.
 
 ## Run
 
@@ -19,7 +19,9 @@ adds the sample world (password `Sukura2026!`, `@demo.sukura.rw` addresses) for 
 ## Layout
 
 - `server/routes/*.js` — one router per division (`catalog`, `trade`, `business`, `intelligence`,
-  `logistics`, `impact`, `fashion`, `reels`, `ai`, `admin`, `public`). Shared helpers in `server/lib/`.
+  `logistics`, `impact`, `reels`, `ai`, `admin`, `public`). Shared helpers in `server/lib/`.
+  The fashion division was removed: no `/fashion` routes, no fashion categories in the catalogue, and
+  `kind='fashion'` listings are excluded from every listing query. Legacy rows stay in the database.
 - `src/pages/<division>/` — route-level screens; `src/components/` holds the design system
   (`ui.tsx`, `Header`, `Footer`, `ListingCard`). Route pages are lazy-loaded in `src/App.tsx`.
 - `src/lib/i18n.tsx` — five dictionaries (en, rw, fr, sw, ar) plus `categoryLabel()`, which maps

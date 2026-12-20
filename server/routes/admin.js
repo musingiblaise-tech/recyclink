@@ -331,14 +331,59 @@ router.delete('/demo-data', (req, res) => {
   // Sample accounts live on their own domain (server/seed-demo.js), so this does
   // not depend on a list of addresses that could drift or catch a real user.
   const demoUsers = all("SELECT id FROM users WHERE email LIKE '%@demo.sukura.rw'");
-  demoUsers.forEach((u) => run('DELETE FROM users WHERE id = ?', u.id));
-  run('DELETE FROM listings WHERE is_demo = 1');
-  run('DELETE FROM reels WHERE is_demo = 1');
-  run('DELETE FROM designers WHERE is_demo = 1');
-  run('DELETE FROM businesses WHERE is_demo = 1');
-  run('DELETE FROM logistics_providers WHERE is_demo = 1');
-  audit(req.user.id, 'admin.demo_purge', 'system', null, null, req.ip);
-  res.json({ ok: true, removed: demoUsers.length });
+  const ids = demoUsers.map((u) => u.id);
+  const marks = ids.map(() => '?').join(',');
+
+  // Deleting a user pulls on every row that points at them, so enforcement is
+  // lifted for the length of the purge and the dependants are cleared first.
+  // Each cleanup is best-effort: a table or column this build does not have is
+  // skipped instead of aborting the purge half-done.
+  run('PRAGMA foreign_keys = OFF');
+  const cleared = [];
+  try {
+    if (ids.length) {
+      const dependants = [
+        'messages:sender_id', 'conversation_members:user_id', 'notifications:user_id',
+        'saved_items:user_id', 'listing_favorites:user_id', 'reel_likes:user_id',
+        'reel_comments:user_id', 'reel_saves:user_id', 'follows:follower_id',
+        'follows:creator_id', 'reviews:author_id', 'offers:buyer_id',
+        'offers:seller_id', 'inquiries:buyer_id', 'inquiries:seller_id',
+        'transactions:buyer_id', 'transactions:seller_id', 'impact_records:user_id',
+        'ai_requests:user_id', 'transform_scans:user_id', 'transform_plans:user_id',
+      ];
+      for (const spec of dependants) {
+        const [table, column] = spec.split(':');
+        try {
+          const n = run(`DELETE FROM ${table} WHERE ${column} IN (${marks})`, ...ids).changes;
+          if (n) cleared.push(`${table}.${column}: ${n}`);
+        } catch { /* table not in this build */ }
+      }
+    }
+
+    const demoRows = [
+      ['reel_comments', 'reel_id IN (SELECT id FROM reels WHERE is_demo = 1)'],
+      ['reel_likes', 'reel_id IN (SELECT id FROM reels WHERE is_demo = 1)'],
+      ['reel_saves', 'reel_id IN (SELECT id FROM reels WHERE is_demo = 1)'],
+      ['listing_images', 'listing_id IN (SELECT id FROM listings WHERE is_demo = 1)'],
+      ['listing_favorites', 'listing_id IN (SELECT id FROM listings WHERE is_demo = 1)'],
+      ['listing_views', 'listing_id IN (SELECT id FROM listings WHERE is_demo = 1)'],
+    ];
+    for (const [table, where] of demoRows) {
+      try { run(`DELETE FROM ${table} WHERE ${where}`); } catch { /* optional table */ }
+    }
+
+    run('DELETE FROM listings WHERE is_demo = 1');
+    run('DELETE FROM reels WHERE is_demo = 1');
+    run('DELETE FROM designers WHERE is_demo = 1');
+    run('DELETE FROM logistics_providers WHERE is_demo = 1');
+    run('DELETE FROM businesses WHERE is_demo = 1');
+    if (ids.length) run(`DELETE FROM users WHERE id IN (${marks})`, ...ids);
+  } finally {
+    run('PRAGMA foreign_keys = ON');
+  }
+
+  audit(req.user.id, 'admin.demo_purge', 'system', null, { users: ids.length, cleared }, req.ip);
+  res.json({ ok: true, removed: ids.length, cleared });
 });
 
 

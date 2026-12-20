@@ -16,8 +16,6 @@ type Detail = {
     listings: number; followers: number; createdAt: string;
   };
   listings: Listing[];
-  designer: { id: number; brand: string; slug: string; bio: string; materials: string; services: string; verified: number } | null;
-  collections: { publicId: string; title: string; slug: string; cover: string; season: string }[];
   reviews: { id: number; rating: number; body: string; author: string; createdAt: string }[];
   impact: { quantity: number; co2eKg: number };
   followerCount: number;
@@ -121,19 +119,6 @@ export default function BusinessProfile() {
                   </div>
                 )}
 
-                {data.designer && data.collections.length > 0 && (
-                  <section className="mt-8">
-                    <h2 className="font-display text-[16px] font-bold">Collections</h2>
-                    <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                      {data.collections.map((c) => (
-                        <Link key={c.publicId} to={`/collections/${c.slug}`} className="group overflow-hidden rounded-[5px] border border-line bg-white">
-                          <div className="aspect-[16/9] overflow-hidden"><img src={c.cover} alt="" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]" /></div>
-                          <div className="p-3"><p className="text-[9.5px] uppercase tracking-[0.1em] text-muted">{c.season}</p><p className="font-editorial text-[17px] leading-tight">{c.title}</p></div>
-                        </Link>
-                      ))}
-                    </div>
-                  </section>
-                )}
               </div>
             )}
 
@@ -163,15 +148,6 @@ export default function BusinessProfile() {
                 {b.website && <p className="flex justify-between gap-2"><span className="text-muted">Website</span><a href={b.website} target="_blank" rel="noreferrer" className="truncate text-brand-700 hover:underline">{b.website.replace(/^https?:\/\//, '')}</a></p>}
               </div>
             </div>
-
-            {data.designer && (
-              <div className="rounded-[6px] border border-line bg-white p-4">
-                <h2 className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-muted">Design studio</h2>
-                <Link to={`/designers/${data.designer.slug}`} className="mt-1 block font-display text-[14px] font-bold hover:text-brand-700">{data.designer.brand}</Link>
-                <p className="mt-1 text-[11px] leading-relaxed text-muted">{data.designer.materials}</p>
-                <Link to={`/designers/${data.designer.slug}`} className="btn btn-outline btn-sm mt-2 w-full justify-center">View studio</Link>
-              </div>
-            )}
 
             <div className="rounded-[6px] border border-line bg-white p-4 text-[10.5px] leading-relaxed text-muted">
               <p className="flex items-center gap-1.5 text-[11.5px] font-semibold text-ink"><Globe2 size={13} /> Trading across borders?</p>

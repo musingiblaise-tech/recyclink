@@ -1,3 +1,4 @@
+import { PasswordInput } from '../../components/ui';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { KeyRound, ShieldCheck } from 'lucide-react';
@@ -84,10 +85,10 @@ export default function Setup() {
                 <input id="email" type="email" className="input" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} autoComplete="email" required />
               </Field>
               <Field label="Password" htmlFor="password" required error={field === 'password' ? error || undefined : undefined} hint="At least 10 characters. Store it somewhere safe — nobody else can reset it for you on a fresh install.">
-                <input id="password" type="password" className="input" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} autoComplete="new-password" minLength={10} required />
+                <PasswordInput id="password" className="" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} autoComplete="new-password" minLength={10} required />
               </Field>
               <Field label="Repeat the password" htmlFor="confirm" required error={field === 'confirm' ? error || undefined : undefined}>
-                <input id="confirm" type="password" className="input" value={form.confirm} onChange={(e) => setForm({ ...form, confirm: e.target.value })} autoComplete="new-password" minLength={10} required />
+                <PasswordInput id="confirm" className="" value={form.confirm} onChange={(e) => setForm({ ...form, confirm: e.target.value })} autoComplete="new-password" minLength={10} required />
               </Field>
               <button type="submit" className="btn btn-primary w-full" disabled={busy || !status}>
                 {busy ? <Spinner size={14} /> : <KeyRound size={15} />} Create the administrator

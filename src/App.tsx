@@ -7,11 +7,6 @@ const Search = lazy(() => import('./pages/search/Search'));
 const Marketplace = lazy(() => import('./pages/marketplace/Marketplace'));
 const ListingDetail = lazy(() => import('./pages/marketplace/ListingDetail'));
 const Sell = lazy(() => import('./pages/marketplace/Sell'));
-const FashionHome = lazy(() => import('./pages/fashion/FashionHome'));
-const Designers = lazy(() => import('./pages/fashion/Designers'));
-const DesignerProfile = lazy(() => import('./pages/fashion/DesignerProfile'));
-const Collections = lazy(() => import('./pages/fashion/Collections'));
-const CollectionDetail = lazy(() => import('./pages/fashion/CollectionDetail'));
 const AiWorkspace = lazy(() => import('./pages/ai/AiWorkspace'));
 const TransformStudio = lazy(() => import('./pages/transform/TransformStudio'));
 const TransformAcademy = lazy(() => import('./pages/transform/TransformAcademy'));
@@ -20,6 +15,7 @@ const Intelligence = lazy(() => import('./pages/intelligence/Intelligence'));
 const Reels = lazy(() => import('./pages/reels/Reels'));
 const ReelStudio = lazy(() => import('./pages/reels/ReelStudio'));
 const ReelDetail = lazy(() => import('./pages/reels/ReelDetail'));
+const CreatorProfile = lazy(() => import('./pages/CreatorProfile'));
 const Global = lazy(() => import('./pages/global/Global'));
 const BusinessDirectory = lazy(() => import('./pages/global/BusinessDirectory'));
 const BusinessProfile = lazy(() => import('./pages/global/BusinessProfile'));
@@ -82,11 +78,6 @@ export default function App() {
           <Route path="marketplace" element={<Marketplace />} />
           <Route path="listings/:publicId" element={<ListingDetail />} />
           <Route path="sell" element={<RequireAuth><Sell /></RequireAuth>} />
-          <Route path="fashion" element={<FashionHome />} />
-          <Route path="designers" element={<Designers />} />
-          <Route path="designers/:slug" element={<DesignerProfile />} />
-          <Route path="collections" element={<Collections />} />
-          <Route path="collections/:slug" element={<CollectionDetail />} />
           <Route path="ai" element={<AiWorkspace />} />
           <Route path="transform" element={<TransformStudio />} />
           <Route path="transform/academy" element={<TransformAcademy />} />
@@ -95,6 +86,7 @@ export default function App() {
           <Route path="reels" element={<Reels />} />
           <Route path="reels/studio" element={<RequireAuth><ReelStudio /></RequireAuth>} />
           <Route path="reels/:publicId" element={<ReelDetail />} />
+          <Route path="creators/:publicId" element={<CreatorProfile />} />
           <Route path="global" element={<Global />} />
           <Route path="businesses" element={<BusinessDirectory />} />
           <Route path="businesses/:slug" element={<BusinessProfile />} />

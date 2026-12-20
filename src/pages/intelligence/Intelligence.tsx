@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { CandleChart } from '../../components/CandleChart';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   ArrowDownRight, ArrowUpRight, BarChart3, Database, Download, FileText, Info, RefreshCw, ShieldCheck,
@@ -219,6 +220,7 @@ export default function Intelligence() {
                   )}
                 </section>
 
+                <CandleChart range={range} category={category} province={province} />
                 <p className="mt-3 text-[10.5px] text-muted">Generated {dateTime(overview.generatedAt)} · Range {range === 'all' ? 'all time' : `${range} days`} · All quantities normalised to kilograms where the unit allows.</p>
               </>
             )}

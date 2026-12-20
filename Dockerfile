@@ -24,8 +24,11 @@ RUN npm ci --omit=dev && npm cache clean --force
 COPY --from=build /app/dist ./dist
 COPY server ./server
 COPY scripts ./scripts
-RUN mkdir -p server/data server/uploads && chown -R node:node /app
-USER node
+RUN mkdir -p server/data server/uploads /var/data && chown -R node:node /app
+# Stays root on purpose. A host that mounts a volume (Render, Fly, Kubernetes) mounts
+# it root-owned, so a non-root user cannot create the database file there. One process,
+# no privilege boundary inside the container to cross.
+
 EXPOSE 12001
 VOLUME ["/app/server/data", "/app/server/uploads"]
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \

@@ -52,15 +52,9 @@ const mapOthers = (others) => ({
     id: b.id, slug: b.slug, name: b.name, industry: b.industry,
     city: b.city, country: b.country, verified: !!b.verified, logoColor: b.logo_color,
   })),
-  designers: (others.designers || []).map((d) => ({
-    id: d.id, slug: d.slug, brand: d.brand, bio: d.bio, verified: !!d.verified,
-  })),
   reels: (others.reels || []).map((r) => ({
     id: r.id, publicId: r.public_id, title: r.title, poster: r.poster,
     category: r.category, creatorName: r.creator_name,
-  })),
-  collections: (others.collections || []).map((c) => ({
-    id: c.id, slug: c.slug, title: c.title, brand: c.brand, coverImage: c.cover_image,
   })),
   logistics: (others.logistics || []).map((p) => ({
     id: p.id, publicId: p.public_id, name: p.name, serviceArea: p.service_area,

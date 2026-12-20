@@ -99,7 +99,7 @@ export default function AiWorkspace() {
   const [params, setParams] = useSearchParams();
   const tab = params.get('tool') || 'identify';
   const { user } = useAuth();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const { push } = useToast();
   const [status, setStatus] = useState<Status | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -369,9 +369,15 @@ function Identify({ categories }: { categories: Category[] }) {
 
 function Assistant({ user }: { user: any }) {
   const { push } = useToast();
+  const { lang } = useI18n();
   const [messages, setMessages] = useState<{ role: 'user' | 'assistant'; text: string; note?: string; citations?: { label: string; link: string }[] }[]>([]);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState<{ providers: { languageModel: { id: string; configured: boolean } } } | null>(null);
+
+  useEffect(() => {
+    api<{ providers: { languageModel: { id: string; configured: boolean } } }>('/ai/status').then(setStatus).catch(() => {});
+  }, []);
 
   const ask = async (question: string) => {
     if (!question.trim()) return;
@@ -380,7 +386,7 @@ function Assistant({ user }: { user: any }) {
     setBusy(true);
     try {
       const res = await api<{ answer: string; citations: { label: string; link: string }[]; note: string }>('/ai/assistant', {
-        method: 'POST', body: { question },
+        method: 'POST', body: { question, lang },
       });
       setMessages((m) => [...m, { role: 'assistant', text: res.answer, note: res.note, citations: res.citations }]);
     } catch (err: any) {
@@ -389,7 +395,12 @@ function Assistant({ user }: { user: any }) {
   };
 
   return (
-    <Panel title="Business assistant" sub="Answers are built from your own listings, offers, inventory and transaction records. No external model is configured, so nothing is invented.">
+    <Panel
+      title="Business assistant"
+      sub={status?.providers.languageModel.configured
+        ? `Answers are built from your own listings, offers, inventory and transaction records, read by ${status.providers.languageModel.id}. It sees nothing else.`
+        : 'Answers are built from your own listings, offers, inventory and transaction records by a rules engine. No external model is configured.'}
+    >
       {!user ? (
         <div className="rounded-[6px] bg-cream p-6 text-center">
           <p className="text-[12.5px] text-ink-2">Sign in to ask about your own records.</p>

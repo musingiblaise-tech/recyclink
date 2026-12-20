@@ -20,13 +20,52 @@ export const VISION_SYSTEM = [
 ].join(' ');
 
 // AI_LLM_CHAIN holds an ordered list of providers; the first that answers wins.
+
+/* Providers fail in two ways: a bad key (permanent until someone fixes it) and an
+   empty balance or a rate cap (temporary). Both are treated as a cooldown rather
+   than a retry on every request, so a dead provider costs one failed call every
+   few minutes instead of one per visitor. */
+const COOLDOWN_MS = 5 * 60_000;
+const FAILS_BEFORE_COOLDOWN = 2;
+const health = new Map();
+
+export function providerHealth() {
+  const now = Date.now();
+  return [...health.entries()].map(([name, h]) => ({
+    name,
+    failures: h.fails,
+    cooling: h.until > now,
+    retryAt: h.until > now ? new Date(h.until).toISOString() : null,
+  }));
+}
+
+export function noteProviderFailure(name) {
+  if (!name) return;
+  const h = health.get(name) || { fails: 0, until: 0 };
+  h.fails += 1;
+  if (h.fails >= FAILS_BEFORE_COOLDOWN) h.until = Date.now() + COOLDOWN_MS;
+  health.set(name, h);
+}
+
+export function noteProviderSuccess(name) {
+  if (name) health.set(name, { fails: 0, until: 0 });
+}
+
+const cooling = (name) => {
+  const h = health.get(name);
+  return Boolean(h && h.until > Date.now());
+};
+
 export function providerChain() {
   const raw = process.env.AI_LLM_CHAIN;
   if (raw) {
     try {
       const list = JSON.parse(raw);
       const usable = (Array.isArray(list) ? list : []).filter((p) => p?.endpoint && p?.key && p?.model);
-      if (usable.length) return usable;
+      if (usable.length) {
+        const warm = usable.filter((p) => !cooling(p.name));
+        return warm.length ? warm : usable;
+      }
     } catch {
       console.error('[ai] AI_LLM_CHAIN is not valid JSON; falling back to AI_LLM_* settings.');
     }
@@ -74,7 +113,7 @@ export async function chatCompletion(provider, messages, { maxTokens = 500, temp
 
 // Returns { answer, provider } or null when no provider is configured. Each
 // provider in the chain is tried once, in order.
-export async function askModel(question, grounding, system = ASSISTANT_SYSTEM) {
+export async function askModel(question, grounding, system = ASSISTANT_SYSTEM, options = {}) {
   const chain = providerChain();
   if (!chain.length) return null;
   const messages = [
@@ -84,9 +123,12 @@ export async function askModel(question, grounding, system = ASSISTANT_SYSTEM) {
   let lastError = null;
   for (const provider of chain) {
     try {
-      return { answer: await chatCompletion(provider, messages), provider: provider.name };
+      const answer = await chatCompletion(provider, messages, options);
+      noteProviderSuccess(provider.name);
+      return { answer, provider: provider.name };
     } catch (err) {
       lastError = err;
+      noteProviderFailure(provider.name);
       console.error(`[ai] ${err.message}; trying the next provider`);
     }
   }

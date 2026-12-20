@@ -8,6 +8,7 @@ import { Logo } from './Brand';
 import { LanguageMenu } from './LanguageMenu';
 import { useAuth } from '../lib/auth';
 import { useI18n } from '../lib/i18n';
+import { ThemeToggle, useTheme } from '../lib/theme';
 import { api } from '../lib/api';
 import { Avatar } from './ui';
 
@@ -21,6 +22,7 @@ export function Header() {
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const { theme } = useTheme();
   const [query, setQuery] = useState('');
   const [accountOpen, setAccountOpen] = useState(false);
   const [unread, setUnread] = useState(0);
@@ -44,16 +46,6 @@ export function Header() {
         { label: 'Textiles', to: '/marketplace?category=textiles' },
         { label: 'Electronic waste', to: '/marketplace?category=e-waste' },
         { label: t('actions.sell'), to: '/sell', note: 'Publish material or a product' },
-      ],
-    },
-    {
-      label: t('nav.fashion'), to: '/fashion',
-      children: [
-        { label: 'Shop circular fashion', to: '/fashion' },
-        { label: 'Designers', to: '/designers' },
-        { label: 'Collections', to: '/collections' },
-        { label: 'Textile exchange', to: '/marketplace?category=textiles', note: 'Offcuts, deadstock and recovered fibre' },
-        { label: 'Sell a piece', to: '/sell?kind=fashion' },
       ],
     },
     {
@@ -266,6 +258,7 @@ export function Header() {
             <button type="button" onClick={() => setSearchOpen((v) => !v)} className="rounded-md p-2 text-ink-2 hover:bg-sand hover:text-ink" aria-label="Search" aria-expanded={searchOpen}>
               <Search size={18} />
             </button>
+            <ThemeToggle label={theme === 'dark' ? 'Switch to light appearance' : 'Switch to dark appearance'} />
             <Link to="/account/saved" className="hidden rounded-md p-2 text-ink-2 hover:bg-sand hover:text-ink sm:block" aria-label="Saved items">
               <Bookmark size={18} />
             </Link>

@@ -1,6 +1,18 @@
 // Load .env before anything reads process.env. Missing file is not an error.
 try { process.loadEnvFile?.(); } catch { /* no .env in this checkout */ }
 
+// loadEnvFile never overwrites a variable that already exists, so a host that
+// injects AI_LLM_CHAIN wins over the file. That silently keeps revoked keys in
+// play, so say it out loud instead.
+try {
+  const line = fs.readFileSync(new URL('../.env', import.meta.url), 'utf8')
+    .split('\n').find((l) => l.startsWith('AI_LLM_CHAIN='));
+  const fileChain = line?.slice('AI_LLM_CHAIN='.length).trim();
+  if (fileChain && process.env.AI_LLM_CHAIN && fileChain !== process.env.AI_LLM_CHAIN) {
+    console.warn('[ai] AI_LLM_CHAIN is set in the environment and overrides .env; the keys in .env are not in use.');
+  }
+} catch { /* no .env to compare against */ }
+
 import express from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -17,7 +29,6 @@ import { ensureSearchIndex } from './lib/search.js';
 import tradeRoutes from './routes/trade.js';
 import paymentRoutes from './routes/payments.js';
 import businessRoutes from './routes/business.js';
-import fashionRoutes from './routes/fashion.js';
 import reelsRoutes from './routes/reels.js';
 import logisticsRoutes from './routes/logistics.js';
 import impactRoutes from './routes/impact.js';
@@ -27,6 +38,7 @@ import transformRoutes from './routes/transform.js';
 import setupRoutes from './routes/setup.js';
 import i18nRoutes from './routes/i18n.js';
 import adminRoutes from './routes/admin.js';
+import creatorsRoutes from './routes/creators.js';
 import publicRoutes from './routes/public.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -100,7 +112,6 @@ app.use('/api', catalogRoutes);
 app.use('/api', tradeRoutes);
 app.use('/api/payments', paymentRoutes);
 app.use('/api', businessRoutes);
-app.use('/api', fashionRoutes);
 app.use('/api', reelsRoutes);
 app.use('/api', logisticsRoutes);
 app.use('/api/impact', impactRoutes);
@@ -108,6 +119,7 @@ app.use('/api/intelligence', intelligenceRoutes);
 app.use('/api/ai', aiRoutes);
 app.use('/api', transformRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api', creatorsRoutes);
 app.use('/api', publicRoutes);
 
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Endpoint not found.' }));

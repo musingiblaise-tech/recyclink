@@ -232,6 +232,92 @@ function loadPlan(req, res, next) {
   next();
 }
 
+
+/* Tutorial search. Results are unverified search results, never endorsements, so the
+   client labels them and nothing here claims SUKURA has watched the video. Cached for
+   six hours to stay inside the daily quota. */
+const tutorialCache = new Map();
+const TUTORIAL_TTL = 6 * 60 * 60_000;
+
+
+/* Curated tutorial videos. An administrator watches the video and attaches it, which is
+   the only way a video may appear as reviewed rather than as a search result. */
+router.get('/transform/pathways/:slug/videos', (req, res) => {
+  const pathway = get('SELECT id FROM transform_pathways WHERE slug = ?', str(req.params.slug, 80));
+  if (!pathway) return res.status(404).json({ error: 'That project does not exist.' });
+  const videos = all(
+    'SELECT id, video_id AS videoId, title, channel, note FROM pathway_videos WHERE pathway_id = ? ORDER BY position, id',
+    pathway.id
+  );
+  res.json({ videos, curated: videos.length > 0 });
+});
+
+router.post('/transform/pathways/:slug/videos', requireAuth, (req, res) => {
+  const user = currentUser(req);
+  if (!user || user.role !== 'admin') return res.status(403).json({ error: 'Administrators only.' });
+  const pathway = get('SELECT id FROM transform_pathways WHERE slug = ?', str(req.params.slug, 80));
+  if (!pathway) return res.status(404).json({ error: 'That project does not exist.' });
+  const videoId = str(req.body.videoId, 24);
+  if (!/^[A-Za-z0-9_-]{6,24}$/.test(videoId)) return res.status(400).json({ error: 'That video id is not valid.' });
+  const title = str(req.body.title, 200);
+  if (!title) return res.status(400).json({ error: 'A title is required.' });
+  const channel = str(req.body.channel, 120) || null;
+  const note = str(req.body.note, 400) || null;
+  const next = get('SELECT COALESCE(MAX(position), -1) + 1 AS p FROM pathway_videos WHERE pathway_id = ?', pathway.id).p;
+  run(
+    'INSERT INTO pathway_videos (pathway_id, video_id, title, channel, note, position, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    pathway.id, videoId, title, channel, note, next, nowIso()
+  );
+  res.status(201).json({ ok: true });
+});
+
+router.delete('/transform/pathways/:slug/videos/:id', requireAuth, (req, res) => {
+  const user = currentUser(req);
+  if (!user || user.role !== 'admin') return res.status(403).json({ error: 'Administrators only.' });
+  run('DELETE FROM pathway_videos WHERE id = ?', Number(req.params.id));
+  res.json({ ok: true });
+});
+
+router.get('/transform/tutorials', async (req, res) => {
+  const key = process.env.YOUTUBE_API_KEY;
+  const q = str(req.query.q, 160);
+  if (!q) return res.status(400).json({ error: 'A search phrase is required.' });
+  if (!key) return res.json({ videos: [], reason: 'Tutorial search is not configured.' });
+
+  const cached = tutorialCache.get(q);
+  if (cached && cached.at > Date.now() - TUTORIAL_TTL) return res.json({ videos: cached.videos, cached: true });
+
+  try {
+    const url = new URL('https://www.googleapis.com/youtube/v3/search');
+    url.searchParams.set('part', 'snippet');
+    url.searchParams.set('type', 'video');
+    url.searchParams.set('maxResults', '3');
+    url.searchParams.set('safeSearch', 'strict');
+    url.searchParams.set('relevanceLanguage', 'en');
+    url.searchParams.set('q', q);
+    url.searchParams.set('key', key);
+    const upstream = await fetch(url, { signal: AbortSignal.timeout(8000) });
+    if (!upstream.ok) {
+      const detail = await upstream.text();
+      console.error(`[tutorials] youtube ${upstream.status}: ${detail.slice(0, 160)}`);
+      return res.json({ videos: [], reason: 'Tutorial search is unavailable right now.' });
+    }
+    const payload = await upstream.json();
+    const videos = (payload.items || []).map((item) => ({
+      videoId: item.id?.videoId,
+      title: item.snippet?.title,
+      channel: item.snippet?.channelTitle,
+      publishedAt: item.snippet?.publishedAt,
+      thumbnail: item.snippet?.thumbnails?.medium?.url || item.snippet?.thumbnails?.default?.url,
+    })).filter((v) => v.videoId);
+    tutorialCache.set(q, { at: Date.now(), videos });
+    res.json({ videos });
+  } catch (err) {
+    console.error(`[tutorials] ${err.message}`);
+    res.json({ videos: [], reason: 'Tutorial search is unavailable right now.' });
+  }
+});
+
 router.post('/transform/plans', requireAuth, (req, res) => {
   const user = currentUser(req);
   const slug = str(req.body.pathwaySlug, 80);
@@ -348,15 +434,20 @@ router.post('/transform/plans/:publicId/ask', requireAuth, loadPlan, async (req,
   const system = [
     'You are the SUKURA transformation tutor for a circular-economy platform in Rwanda.',
     'Answer only from the project notes supplied. Do not invent materials, prices, timings or sources.',
-    'If the notes do not cover the question, say so and suggest the safest next step.',
+    'Teach, do not summarise. Lead with the answer, then give the procedure as a numbered list, one action per step.',
+    'Name the tool and the material in every step that needs one, and carry over the quantities, drying times and',
+    'quality checks the notes state. Say what a step looks like when it is done correctly, and what to do when it',
+    'goes wrong, when the notes cover it. Close with the safety note that applies to the steps you gave.',
+    'If the notes do not cover part of the question, say which part and stop there rather than guessing.',
     'Never give instructions for heat, chemicals, machinery or hazardous material unless the notes do.',
     'For anything marked professional-only, explain the risk and refer to a qualified workshop.',
-    'Reply in the language of the question, in at most 140 words, in plain sentences.',
+    'Reply in the language of the question. Use up to 300 words when the question asks how to do something;',
+    'shorter answers are fine for a single fact.',
   ].join(' ');
 
   if (llmConfigured()) {
     try {
-      const reply = await askModel(question, grounding, system);
+      const reply = await askModel(question, grounding, system, { maxTokens: 800 });
       if (reply?.answer) return res.json({ answer: reply.answer, provider: reply.provider, sources });
     } catch (err) {
       console.error('[transform] tutor failed:', err.message);
@@ -364,10 +455,15 @@ router.post('/transform/plans/:publicId/ask', requireAuth, loadPlan, async (req,
   }
 
   const lower = question.toLowerCase();
+  const wantsSteps = /how|step|start|first|next|procedure|make|do i/i.test(lower);
   const hit = pathway.steps.find((s) => lower.split(/\s+/).some((w) => w.length > 4 && s.title.toLowerCase().includes(w)))
     || (step ? { title: step.title, body: step.body } : pathway.steps[0]);
+  const ordered = pathway.steps.map((s, i) => `${i + 1}. ${s.title} — ${s.body}`).join('\n');
+  const answer = wantsSteps
+    ? `From the project notes, ${pathway.title.toLowerCase()} runs in ${pathway.steps.length} steps:\n\n${ordered}\n\nSafety: ${pathway.safetyNotes[0] || 'follow the notes for this pathway.'}`
+    : `From the project notes: ${hit.title}. ${hit.body} ${pathway.safetyNotes[0] || ''}`;
   res.json({
-    answer: `From the project notes: ${hit.title}. ${hit.body} ${pathway.safetyNotes[0] || ''}`.trim(),
+    answer: answer.trim(),
     provider: 'sukura-notes',
     note: 'No language model answered, so this reply is quoted from the project notes rather than generated.',
     sources,

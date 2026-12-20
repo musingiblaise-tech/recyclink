@@ -29,7 +29,7 @@ export default function Sell() {
   const [drafting, setDrafting] = useState(false);
 
   const [form, setForm] = useState({
-    kind: params.get('kind') === 'fashion' ? 'fashion' : params.get('kind') === 'product' ? 'product' : 'material',
+    kind: params.get('kind') === 'product' ? 'product' : 'material',
     categoryId: '',
     subtype: '',
     title: '',
@@ -79,7 +79,7 @@ export default function Sell() {
     }
     if (index === 1) {
       if (form.description.trim().length < 20) next.description = 'Describe the material in at least 20 characters.';
-      if (form.kind !== 'fashion' && (!form.quantity || Number(form.quantity) <= 0)) next.quantity = 'Enter the available quantity.';
+      if (!form.quantity || Number(form.quantity) <= 0) next.quantity = 'Enter the available quantity.';
       if (form.priceType !== 'quote' && (form.price === '' || Number(form.price) < 0)) next.price = 'Enter a price, or choose "Request quotes".';
       if (form.moq && Number(form.moq) > Number(form.quantity || Infinity)) next.moq = 'Minimum order cannot exceed the available quantity.';
     }
@@ -157,7 +157,7 @@ export default function Sell() {
         <div className="container-page py-5">
           <Breadcrumb items={[{ label: t('nav.home'), to: '/' }, { label: t('nav.marketplace'), to: '/marketplace' }, { label: t('market.createListing') }]} />
           <h1 className="mt-2 font-display text-[clamp(23px,2.4vw,29px)] font-extrabold tracking-[-0.025em]">Create a listing</h1>
-          <p className="mt-1 text-[13px] text-muted">Publish material, a recycled product or a circular fashion piece. You can edit it afterwards.</p>
+          <p className="mt-1 text-[13px] text-muted">Publish material or a recycled product. You can edit it afterwards.</p>
         </div>
       </div>
 
@@ -185,7 +185,6 @@ export default function Sell() {
                       {[
                         ['material', 'Material', 'Raw or processed recyclable material'],
                         ['product', 'Recycled product', 'A finished product made from recovered material'],
-                        ['fashion', 'Fashion piece', 'Garment, accessory or textile product'],
                       ].map(([value, label, note]) => (
                         <button
                           key={value}
@@ -221,7 +220,7 @@ export default function Sell() {
               {step === 1 && (
                 <div className="space-y-5">
                   <div className="grid gap-4 sm:grid-cols-3">
-                    <Field label={t('common.quantity')} error={errors.quantity} required={form.kind !== 'fashion'}>
+                    <Field label={t('common.quantity')} error={errors.quantity} required>
                       <input type="number" min="0" step="any" value={form.quantity} onChange={(e) => set('quantity', e.target.value)} className="input" aria-invalid={!!errors.quantity} />
                     </Field>
                     <Field label={t('common.unit')} required>
@@ -280,14 +279,6 @@ export default function Sell() {
                       <input value={form.city} onChange={(e) => set('city', e.target.value)} className="input" />
                     </Field>
                   </div>
-
-                  {form.kind === 'fashion' && (
-                    <div className="grid gap-4 sm:grid-cols-3">
-                      <Field label="Size"><input value={form.size} onChange={(e) => set('size', e.target.value)} className="input" placeholder="M, 42, One size" /></Field>
-                      <Field label="Composition"><input value={form.composition} onChange={(e) => set('composition', e.target.value)} className="input" placeholder="Denim, cotton lining" /></Field>
-                      <Field label="Colour"><input value={form.colour} onChange={(e) => set('colour', e.target.value)} className="input" placeholder="Indigo" /></Field>
-                    </div>
-                  )}
 
                   <Field label={t('common.description')} error={errors.description} required>
                     <textarea value={form.description} onChange={(e) => set('description', e.target.value)} rows={7} className="textarea" aria-invalid={!!errors.description} />
@@ -389,7 +380,7 @@ export default function Sell() {
               {[
                 [!!form.title, 'Clear title'],
                 [!!form.categoryId, 'Category chosen'],
-                [form.kind === 'fashion' || Number(form.quantity) > 0, 'Quantity and unit'],
+                [Number(form.quantity) > 0, 'Quantity and unit'],
                 [form.priceType === 'quote' || !!form.price, 'Price or quote setting'],
                 [form.description.length >= 20, 'Description written'],
                 [form.images.length > 0, 'At least one photo'],

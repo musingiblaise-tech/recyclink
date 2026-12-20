@@ -1,4 +1,7 @@
+import { EXTRA_PATHWAYS } from './transform-extra.js';
+
 // Curated transformation pathways for SUKURA AI Transform.
+// The extra routes live in transform-extra.js and are appended below.
 //
 // Every pathway is written by SUKURA and carries its own sources. Institutional
 // sources back the material facts; the craft steps are marked editorial because
@@ -51,7 +54,7 @@ const SOURCES = {
   },
 };
 
-export const PATHWAYS = [
+const BASE_PATHWAYS = [
   {
     slug: 'cardboard-desk-organiser',
     title: 'Build a desk organiser from corrugated cardboard',
@@ -480,6 +483,9 @@ export const PATHWAYS = [
     ],
   },
 ];
+
+export const PATHWAYS = [...BASE_PATHWAYS, ...EXTRA_PATHWAYS];
+
 
 export function pathwaySources(pathway) {
   return pathway.sources.map((s) => ({ ...SOURCES[s.key], claim: s.claim }));

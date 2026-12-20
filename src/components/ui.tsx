@@ -1,6 +1,6 @@
-import { cloneElement, isValidElement, useEffect, useId, useRef, type ReactElement, type ReactNode } from 'react';
+import { cloneElement, isValidElement, useEffect, useId, useRef, useState, type InputHTMLAttributes, type ReactElement, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertTriangle, ChevronLeft, ChevronRight, Inbox, Star, X } from 'lucide-react';
+import { AlertTriangle, ChevronLeft, ChevronRight, Eye, EyeOff, Inbox, Star, X } from 'lucide-react';
 import { initials } from '../lib/format';
 import { useI18n } from '../lib/i18n';
 
@@ -32,7 +32,7 @@ export function Verified({ verified, label }: { verified?: boolean; label?: stri
 export function DemoTag({ className = '' }: { className?: string }) {
   const { t } = useI18n();
   return (
-    <span className={`inline-flex items-center rounded-[3px] border border-line-2 bg-white/85 px-1.5 py-0.5 text-[9.5px] font-semibold uppercase tracking-[0.09em] text-muted ${className}`}>
+    <span className={`inline-flex items-center rounded-[3px] border border-line-2 bg-paper/85 px-1.5 py-0.5 text-[9.5px] font-semibold uppercase tracking-[0.09em] text-muted backdrop-blur ${className}`}>
       {t('common.demo')}
     </span>
   );
@@ -277,6 +277,24 @@ export function SkeletonCard() {
         <div className="skeleton h-4 w-4/5 rounded" />
         <div className="skeleton h-3 w-1/2 rounded" />
       </div>
+    </div>
+  );
+}
+
+export function PasswordInput({ className = '', ...props }: InputHTMLAttributes<HTMLInputElement>) {
+  const [shown, setShown] = useState(false);
+  return (
+    <div className="relative">
+      <input {...props} type={shown ? 'text' : 'password'} className={`input pe-10 ${className}`} />
+      <button
+        type="button"
+        onClick={() => setShown((v) => !v)}
+        aria-label={shown ? 'Hide password' : 'Show password'}
+        aria-pressed={shown}
+        className="absolute end-0 top-0 flex h-full w-10 items-center justify-center rounded-e-[8px] text-muted hover:text-ink"
+      >
+        {shown ? <EyeOff size={15} /> : <Eye size={15} />}
+      </button>
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { PasswordInput } from '../../components/ui';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Eye, EyeOff, KeyRound, Leaf, LogIn } from 'lucide-react';
@@ -146,7 +147,7 @@ export default function SignIn() {
                 <input value={resetToken} onChange={(e) => setResetToken(e.target.value.replace(/^.*reset=/, ''))} className="input font-mono text-[11.5px]" required />
               </Field>
               <Field label="New password" hint={t('auth.passwordHint')} required>
-                <input type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className="input" minLength={8} required />
+                <PasswordInput value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className="" minLength={8} required />
               </Field>
               <button type="submit" className="btn btn-primary w-full" disabled={busy}>{busy ? <Spinner size={14} /> : 'Update password'}</button>
               <button type="button" onClick={() => { setMode('signin'); setError(null); setNotice(null); }} className="btn btn-quiet w-full">Back to sign in</button>
