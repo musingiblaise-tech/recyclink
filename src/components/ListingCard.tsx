@@ -100,7 +100,7 @@ export function ListingCard({ listing, saved = false, compact = false }: { listi
           )}
           <div className="absolute inset-x-2.5 top-2.5 flex items-start justify-between gap-2">
             <div className="flex flex-wrap gap-1.5">
-              <span className="rounded-[4px] bg-white/92 px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.06em] text-forest-900 backdrop-blur">
+              <span className="rounded-[4px] bg-paper/90 px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.06em] text-ink backdrop-blur">
                 {categoryLabel(listing.category.slug, listing.category.name, t)}
               </span>
               {listing.isDemo && <DemoTag />}
@@ -111,7 +111,7 @@ export function ListingCard({ listing, saved = false, compact = false }: { listi
               aria-label={isSaved ? 'Remove from saved items' : 'Save listing'}
               aria-pressed={isSaved}
               className={`flex h-7 w-7 items-center justify-center rounded-full border transition-colors ${
-                isSaved ? 'border-brand-600 bg-brand-600 text-white' : 'border-white/70 bg-white/90 text-ink-2 hover:bg-white'
+                isSaved ? 'border-brand-600 bg-brand-600 text-white' : 'border-white/40 bg-paper/85 text-ink-2 hover:bg-paper'
               }`}
             >
               <Bookmark size={13} className={isSaved ? 'fill-white' : ''} />

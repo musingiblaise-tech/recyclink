@@ -32,7 +32,7 @@ export function Verified({ verified, label }: { verified?: boolean; label?: stri
 export function DemoTag({ className = '' }: { className?: string }) {
   const { t } = useI18n();
   return (
-    <span className={`inline-flex items-center rounded-[3px] border border-line-2 bg-white/85 px-1.5 py-0.5 text-[9.5px] font-semibold uppercase tracking-[0.09em] text-muted ${className}`}>
+    <span className={`inline-flex items-center rounded-[3px] border border-line-2 bg-paper/85 px-1.5 py-0.5 text-[9.5px] font-semibold uppercase tracking-[0.09em] text-muted backdrop-blur ${className}`}>
       {t('common.demo')}
     </span>
   );
