@@ -1,11 +1,13 @@
+import { useEffect, useState } from 'react';
 import { ExternalLink, Play } from 'lucide-react';
+import { api } from '../lib/api';
+
+type Video = { videoId: string; title: string; channel: string; publishedAt: string; thumbnail: string };
 
 /**
- * Opens a YouTube search built from the project itself.
- *
- * These are unverified search results, not videos SUKURA has watched, so the label
- * says so and the link opens in a new tab rather than embedding a stranger's footage
- * beside a safety-critical method.
+ * Search results, not endorsements. SUKURA has not watched these videos, so the panel
+ * says so and links out rather than embedding a stranger's footage beside a method the
+ * project describes as professional-only.
  */
 export function TutorialSearch({
   title,
@@ -24,23 +26,79 @@ export function TutorialSearch({
     .replace(/[^\p{L}\p{N}\s]/gu, ' ')
     .replace(/\s+/g, ' ')
     .trim();
-  const href = `https://www.youtube.com/results?search_query=${encodeURIComponent(terms)}`;
+  const searchHref = `https://www.youtube.com/results?search_query=${encodeURIComponent(terms)}`;
+
+  const [videos, setVideos] = useState<Video[] | null>(null);
+  const [reason, setReason] = useState<string | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    setVideos(null);
+    setReason(null);
+    api<{ videos: Video[]; reason?: string }>(`/transform/tutorials?q=${encodeURIComponent(terms)}`)
+      .then((r) => {
+        if (!alive) return;
+        setVideos(r.videos || []);
+        if (r.reason) setReason(r.reason);
+      })
+      .catch(() => alive && setVideos([]));
+    return () => {
+      alive = false;
+    };
+  }, [terms]);
 
   return (
-    <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5">
-      <a
-        href={href}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="inline-flex items-center gap-1.5 rounded-[6px] border border-line px-2.5 py-1.5 text-[11.5px] font-semibold text-ink hover:bg-cream"
-      >
-        <Play size={12} aria-hidden="true" />
-        Watch tutorials
-        <ExternalLink size={11} aria-hidden="true" className="opacity-60" />
-      </a>
-      <span className="text-[10.5px] text-muted">
-        Opens a YouTube search. Results are not reviewed by SUKURA — check the method against the steps above.
-      </span>
+    <div className="mt-3">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+        <a
+          href={searchHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1.5 rounded-[6px] border border-line px-2.5 py-1.5 text-[11.5px] font-semibold text-ink hover:bg-cream"
+        >
+          <Play size={12} aria-hidden="true" />
+          Search all tutorials
+          <ExternalLink size={11} aria-hidden="true" className="opacity-60" />
+        </a>
+        <span className="text-[10.5px] text-muted">
+          Results are not reviewed by SUKURA — check the method against the steps above.
+        </span>
+      </div>
+
+      {videos === null && <p className="mt-2 text-[11px] text-muted">Looking for videos…</p>}
+
+      {videos && videos.length > 0 && (
+        <ul className="mt-2 grid gap-1.5">
+          {videos.map((v) => (
+            <li key={v.videoId}>
+              <a
+                href={`https://www.youtube.com/watch?v=${v.videoId}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-start gap-2.5 rounded-[6px] border border-line p-1.5 hover:bg-cream"
+              >
+                <img
+                  src={v.thumbnail}
+                  alt=""
+                  width={96}
+                  height={54}
+                  loading="lazy"
+                  referrerPolicy="no-referrer"
+                  className="h-[54px] w-[96px] shrink-0 rounded-[4px] object-cover"
+                />
+                <span className="min-w-0">
+                  <span className="line-clamp-2 block text-[11.5px] font-medium leading-snug text-ink">{v.title}</span>
+                  <span className="mt-0.5 block text-[10.5px] text-muted">
+                    {v.channel} · YouTube
+                  </span>
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {videos && videos.length === 0 && reason && <p className="mt-2 text-[11px] text-muted">{reason}</p>}
     </div>
   );
 }

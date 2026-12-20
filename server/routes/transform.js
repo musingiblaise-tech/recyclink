@@ -232,6 +232,53 @@ function loadPlan(req, res, next) {
   next();
 }
 
+
+/* Tutorial search. Results are unverified search results, never endorsements, so the
+   client labels them and nothing here claims SUKURA has watched the video. Cached for
+   six hours to stay inside the daily quota. */
+const tutorialCache = new Map();
+const TUTORIAL_TTL = 6 * 60 * 60_000;
+
+router.get('/transform/tutorials', async (req, res) => {
+  const key = process.env.YOUTUBE_API_KEY;
+  const q = str(req.query.q, 160);
+  if (!q) return res.status(400).json({ error: 'A search phrase is required.' });
+  if (!key) return res.json({ videos: [], reason: 'Tutorial search is not configured.' });
+
+  const cached = tutorialCache.get(q);
+  if (cached && cached.at > Date.now() - TUTORIAL_TTL) return res.json({ videos: cached.videos, cached: true });
+
+  try {
+    const url = new URL('https://www.googleapis.com/youtube/v3/search');
+    url.searchParams.set('part', 'snippet');
+    url.searchParams.set('type', 'video');
+    url.searchParams.set('maxResults', '3');
+    url.searchParams.set('safeSearch', 'strict');
+    url.searchParams.set('relevanceLanguage', 'en');
+    url.searchParams.set('q', q);
+    url.searchParams.set('key', key);
+    const upstream = await fetch(url, { signal: AbortSignal.timeout(8000) });
+    if (!upstream.ok) {
+      const detail = await upstream.text();
+      console.error(`[tutorials] youtube ${upstream.status}: ${detail.slice(0, 160)}`);
+      return res.json({ videos: [], reason: 'Tutorial search is unavailable right now.' });
+    }
+    const payload = await upstream.json();
+    const videos = (payload.items || []).map((item) => ({
+      videoId: item.id?.videoId,
+      title: item.snippet?.title,
+      channel: item.snippet?.channelTitle,
+      publishedAt: item.snippet?.publishedAt,
+      thumbnail: item.snippet?.thumbnails?.medium?.url || item.snippet?.thumbnails?.default?.url,
+    })).filter((v) => v.videoId);
+    tutorialCache.set(q, { at: Date.now(), videos });
+    res.json({ videos });
+  } catch (err) {
+    console.error(`[tutorials] ${err.message}`);
+    res.json({ videos: [], reason: 'Tutorial search is unavailable right now.' });
+  }
+});
+
 router.post('/transform/plans', requireAuth, (req, res) => {
   const user = currentUser(req);
   const slug = str(req.body.pathwaySlug, 80);
