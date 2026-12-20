@@ -103,6 +103,60 @@ router.get('/overview', (req, res) => {
   });
 });
 
+/**
+ * Weekly candles from completed transactions only.
+ *
+ * A candle is open, high, low and close of the price actually paid, per unit, so a
+ * week with two sales is reported as thin rather than drawn as a confident body.
+ * Asking prices are deliberately excluded: they belong on a different chart.
+ */
+router.get('/candles', (req, res) => {
+  const { range, where, params } = buildFilters(req);
+  const rows = all(
+    `SELECT t.created_at, t.agreed_price, t.quantity, t.unit, strftime('%Y-%W', t.created_at) AS week
+       FROM transactions t
+       JOIN listings l ON l.id = t.listing_id
+       JOIN categories c ON c.id = l.category_id
+      WHERE t.status = 'completed' AND ${where.join(' AND ')}
+      ORDER BY t.created_at`,
+    ...params
+  );
+
+  const weeks = new Map();
+  for (const r of rows) {
+    if (!r.quantity || r.quantity <= 0 || r.agreed_price == null) continue;
+    const price = r.agreed_price / r.quantity;
+    let w = weeks.get(r.week);
+    if (!w) {
+      w = { week: r.week, open: price, close: price, high: price, low: price, volume: 0, count: 0, unit: r.unit };
+      weeks.set(r.week, w);
+    }
+    w.close = price;
+    w.high = Math.max(w.high, price);
+    w.low = Math.min(w.low, price);
+    w.volume += r.quantity;
+    w.count += 1;
+  }
+
+  const series = [...weeks.values()]
+    .sort((a, b) => a.week.localeCompare(b.week))
+    .map((w) => ({ ...w, thin: w.count < 5 }));
+
+  res.json({
+    series,
+    period: { range },
+    basis: {
+      source: 'completed transactions',
+      transactions: rows.length,
+      weeks: series.length,
+      thinWeeks: series.filter((w) => w.thin).length,
+      statement: series.length
+        ? `Prices actually paid, from ${rows.length} completed transaction${rows.length === 1 ? '' : 's'} across ${series.length} week${series.length === 1 ? '' : 's'}.`
+        : 'No completed transactions in this period, so there is no paid price to chart.',
+    },
+  });
+});
+
 router.get('/trends', (req, res) => {
   const { range, since, where, params } = buildFilters(req);
   const weeks = all(
