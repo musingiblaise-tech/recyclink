@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 /**
  * OPTIONAL sample catalogue. Not run by `npm run reset`.
  *
@@ -41,7 +42,13 @@ if (get('SELECT COUNT(*) n FROM users').n > 0 || get('SELECT COUNT(*) n FROM cat
 
 console.log('Seeding SUKURA demonstration data…');
 const pw = hashPassword(PASSWORD);
-const adminPw = hashPassword('musingiblaise');
+// The administrator password is supplied at install time, never committed. A random
+// one is generated and printed once when ADMIN_PASSWORD is absent.
+const adminPw = hashPassword(process.env.ADMIN_PASSWORD || (() => {
+  const generated = crypto.randomBytes(9).toString('base64url');
+  console.log(`[seed] administrator password: ${generated}`);
+  return generated;
+})());
 
 /* ---------------------------------------------------------------- users */
 const users = {};

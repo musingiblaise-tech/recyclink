@@ -116,6 +116,7 @@ router.get('/status', (_req, res) => {
         id: llmLabel(),
         configured: llmConfigured(),
         chain: providerChain().map((p) => `${p.name}:${p.model}`),
+        health: providerHealth(),
         note: llmConfigured()
           ? `Answers come from ${llmLabel()}, grounded in the signed-in user's own records.`
           : 'No external language model is configured. The assistant answers from your account data with deterministic rules.',
