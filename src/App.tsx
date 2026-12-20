@@ -25,6 +25,7 @@ const BusinessProfile = lazy(() => import('./pages/global/BusinessProfile'));
 const Logistics = lazy(() => import('./pages/logistics/Logistics'));
 const RequestDetail = lazy(() => import('./pages/logistics/RequestDetail'));
 const Impact = lazy(() => import('./pages/impact/Impact'));
+const ImpactCertificate = lazy(() => import('./pages/impact/ImpactCertificate'));
 const BusinessLanding = lazy(() => import('./pages/business/BusinessLanding'));
 const BusinessDashboard = lazy(() => import('./pages/business/BusinessDashboard'));
 const About = lazy(() => import('./pages/misc/About'));
@@ -98,6 +99,7 @@ export default function App() {
           <Route path="logistics" element={<Logistics />} />
           <Route path="logistics/requests/:publicId" element={<RequestDetail />} />
           <Route path="impact" element={<Impact />} />
+          <Route path="impact/certificate/:publicId" element={<RequireAuth><ImpactCertificate /></RequireAuth>} />
           <Route path="about" element={<About />} />
           <Route path="how-it-works" element={<HowItWorks />} />
           <Route path="help" element={<Help />} />

@@ -38,7 +38,7 @@ const groups = [
 export function Footer() {
   const { t } = useI18n();
   return (
-    <footer className="bg-forest-950 text-white/70">
+    <footer className="bg-forest-950 text-white/70 print:hidden">
       <div className="container-page py-14">
         <div className="grid gap-10 lg:grid-cols-[1.35fr_repeat(4,minmax(0,1fr))]">
           <div>

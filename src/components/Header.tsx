@@ -160,7 +160,7 @@ export function Header() {
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:start-4 focus:top-2 focus:z-[60] focus:rounded focus:bg-white focus:px-3 focus:py-2 focus:text-sm">
         Skip to content
       </a>
-      <div className="bg-[#1b2420] text-white/60">
+      <div className="bg-[#1b2420] text-white/60 print:hidden">
         <div className="container-page flex h-9 items-center justify-between gap-4 text-[11.5px]">
           <p className="flex items-center gap-1.5 truncate">
             <Leaf size={12} className="shrink-0 text-lime" />
@@ -175,7 +175,7 @@ export function Header() {
         </div>
       </div>
 
-      <div className={`sticky top-0 z-50 border-b bg-white transition-shadow ${scrolled ? 'border-line shadow-[0_6px_20px_-16px_rgba(12,42,32,0.5)]' : 'border-transparent'}`}>
+      <div className={`sticky top-0 z-50 border-b bg-white transition-shadow print:hidden ${scrolled ? 'border-line shadow-[0_6px_20px_-16px_rgba(12,42,32,0.5)]' : 'border-transparent'}`}>
         <div className="container-page flex h-[72px] items-center justify-between gap-4">
           <Logo responsive />
 

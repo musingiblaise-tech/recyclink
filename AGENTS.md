@@ -9,11 +9,12 @@ logistics, impact, global directory and circular fashion. React + Vite frontend,
 npm install
 npm run dev        # API on :12001 (proxied through Vite), web on :12000
 npm run build      # tsc -b && vite build — must stay clean
-npm run reset      # drop server/data/sukura.db and reseed demo records
+npm run reset      # drop the database and apply reference data only (no accounts)
+npm run reset:demo # drop the database and load the opt-in sample catalogue
 ```
 
-Demo accounts (password `Sukura2026!`): `admin@sukura.rw`, `demo@sukura.rw`, `owner@greencycle.rw`,
-`studio@nyamihanda.rw`, `buyer@sukura.rw`.
+A fresh database has no accounts. Open `/setup` to create the first administrator; `npm run reset:demo`
+adds the sample world (password `Sukura2026!`, `@demo.sukura.rw` addresses) for screenshots and QA.
 
 ## Layout
 
@@ -92,14 +93,30 @@ Demo accounts (password `Sukura2026!`): `admin@sukura.rw`, `demo@sukura.rw`, `ow
 
 ## Accounts (no seeded people)
 
-- `server/seed.js` seeds reference data only: 14 transform pathways, the category tree, settings.
-  It creates no users, businesses or listings and says so when it finishes.
-- `server/seed-demo.js` is the optional sample catalogue (`npm run seed:demo`), every row flagged
-  `is_demo = 1`. `npm run reset:demo` gives you that world; `npm run reset` gives you a clean one.
+- `server/lib/reference-data.js` holds the platform data: 18 categories, the sourced transformation
+  pathways and the default settings. `ensureReferenceData()` is idempotent and runs on every API boot
+  (see `server/index.js`), so a database created by merely starting the app still has categories.
+  `server/seed.js` is a thin CLI wrapper around it.
+- `server/seed-demo.js` is the optional sample catalogue (`npm run reset:demo`), every row flagged
+  `is_demo = 1`. It reuses `ensureReferenceData()` and then flips `demo_mode` to true.
 - A clean database has no way to sign in. `/setup` (`server/routes/setup.js`, `POST /api/setup`) creates
   the first administrator and refuses with 409 once any account exists. `/api/setup/status` drives the
   hint on the sign-in page.
 - `DELETE /api/admin/demo-data` purges by the `is_demo` flag, not by a hardcoded email list.
+
+## Reviews, orders and certificates
+
+- A review belongs to a completed transaction: `POST /api/transactions/:publicId/review` resolves the
+  counterparty itself, files the row against their business when they trade as one, and is limited to
+  one per author per transaction by a partial unique index (`reviews.transaction_id`). `GET` on the same
+  transaction returns `counterparty`, `review` and `canReview` for the review panel.
+- The business dashboard has `orders` (every transaction where the business is either side) and
+  `customers` (buyers aggregated from transactions on its listings). Both are member-only and resolve
+  the `:id` through `resolveBusinessId`, so a public id or slug works in the URL.
+- `GET /api/impact/certificate/:transactionPublicId` returns JSON; `/impact/certificate/:publicId`
+  renders it as a printable page. Only verified records get a certificate, and verification stamps
+  `impact_records.verified_at`, which is the issue date. Printing hides the site header and footer
+  through `print:hidden` on their roots.
 
 ## Translation
 

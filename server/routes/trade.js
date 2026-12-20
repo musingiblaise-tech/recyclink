@@ -253,6 +253,57 @@ router.get('/transactions', requireAuth, (req, res) => {
   res.json({ transactions: rows.map((r) => mapTransaction(r)) });
 });
 
+// The other party in a transaction, plus the business they trade as (if any),
+// so a review lands on the profile buyers actually look at.
+function counterpartyOf(row, meId) {
+  const otherId = row.buyer_id === meId ? row.seller_id : row.buyer_id;
+  const other = get('SELECT id, name, public_id FROM users WHERE id = ?', otherId);
+  if (!other) return null;
+  const business = get(
+    `SELECT b.id, b.name, b.slug FROM businesses b
+     JOIN business_members m ON m.business_id = b.id
+     WHERE m.user_id = ? ORDER BY b.verified DESC, b.id LIMIT 1`, otherId
+  ) || get('SELECT id, name, slug FROM businesses WHERE owner_id = ? LIMIT 1', otherId);
+  return {
+    userId: other.id,
+    name: other.name,
+    publicId: other.public_id,
+    businessId: business ? business.id : null,
+    businessName: business ? business.name : null,
+    businessSlug: business ? business.slug : null,
+  };
+}
+
+router.post('/transactions/:publicId/review', requireAuth, (req, res) => {
+  const user = currentUser(req);
+  const row = get(`${TX_SELECT} WHERE t.public_id = ?`, req.params.publicId);
+  if (!row) return res.status(404).json({ error: 'Transaction not found.' });
+  if (row.buyer_id !== user.id && row.seller_id !== user.id) {
+    return res.status(403).json({ error: 'Only the two parties can review this transaction.' });
+  }
+  if (row.status !== 'completed') {
+    return res.status(409).json({ error: 'Reviews open once the transaction is completed.' });
+  }
+  if (get('SELECT id FROM reviews WHERE transaction_id = ? AND author_id = ?', row.id, user.id)) {
+    return res.status(409).json({ error: 'You have already reviewed this transaction.' });
+  }
+  const rating = int(req.body.rating, 0);
+  if (rating < 1 || rating > 5) return res.status(400).json({ error: 'Choose a rating from 1 to 5.', field: 'rating' });
+  const other = counterpartyOf(row, user.id);
+  if (!other) return res.status(409).json({ error: 'The other party no longer has an account.' });
+  const targetType = other.businessId ? 'business' : 'user';
+  const targetId = other.businessId || other.userId;
+  const body = str(req.body.body, 1500);
+  const id = Number(run(
+    'INSERT INTO reviews (author_id, target_type, target_id, transaction_id, rating, body, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    user.id, targetType, targetId, row.id, rating, body, nowIso()
+  ).lastInsertRowid);
+  notify(row.buyer_id === user.id ? row.seller_id : row.buyer_id, 'review', 'You received a review',
+    `${user.name} rated the transaction ${rating}/5.`, '/dashboard');
+  audit(user.id, 'review.create', 'review', id, { transaction: row.id, rating }, req.ip);
+  res.status(201).json({ review: { id, rating, body, createdAt: nowIso() } });
+});
+
 router.get('/transactions/:publicId', requireAuth, (req, res) => {
   const user = currentUser(req);
   const row = get(`${TX_SELECT} WHERE t.public_id = ?`, req.params.publicId);
@@ -263,7 +314,15 @@ router.get('/transactions/:publicId', requireAuth, (req, res) => {
   const events = all('SELECT * FROM transaction_events WHERE transaction_id = ? ORDER BY created_at', row.id);
   const requests = all('SELECT * FROM collection_requests WHERE transaction_id = ?', row.id);
   const impact = all('SELECT * FROM impact_records WHERE transaction_id = ?', row.id);
-  res.json({ transaction: mapTransaction(row, events), collectionRequests: requests, impact });
+  const review = get('SELECT * FROM reviews WHERE transaction_id = ? AND author_id = ?', row.id, user.id);
+  res.json({
+    transaction: mapTransaction(row, events),
+    collectionRequests: requests,
+    impact,
+    counterparty: counterpartyOf(row, user.id),
+    review: review ? { rating: review.rating, body: review.body, createdAt: review.created_at } : null,
+    canReview: row.status === 'completed' && !review,
+  });
 });
 
 router.patch('/transactions/:publicId/status', requireAuth, (req, res) => {

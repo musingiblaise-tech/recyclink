@@ -237,7 +237,10 @@ router.post('/impact/:id/verify', (req, res) => {
   const id = int(req.params.id);
   const record = get('SELECT * FROM impact_records WHERE id = ?', id);
   if (!record) return res.status(404).json({ error: 'Impact record not found.' });
-  run('UPDATE impact_records SET verified = ? WHERE id = ?', record.verified ? 0 : 1, id);
+  run(
+    'UPDATE impact_records SET verified = ?, verified_at = ? WHERE id = ?',
+    record.verified ? 0 : 1, record.verified ? null : nowIso(), id
+  );
   audit(req.user.id, 'admin.impact_verify', 'impact', id, { verified: !record.verified }, req.ip);
   res.json({ verified: !record.verified });
 });

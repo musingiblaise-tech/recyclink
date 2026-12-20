@@ -14,7 +14,8 @@
 import { db, run, get, all, nowIso } from './lib/db.js';
 import { hashPassword } from './lib/auth.js';
 import { computeImpact, METHODOLOGY_VERSION } from './lib/impact.js';
-import { PATHWAYS, pathwaySources } from './lib/transform-catalog.js';
+import { PATHWAYS } from './lib/transform-catalog.js';
+import { ensureReferenceData } from './lib/reference-data.js';
 
 const PASSWORD = 'Sukura2026!';
 const now = () => nowIso();
@@ -101,22 +102,7 @@ bizSpecs.forEach(([key, name, tagline, industry, description, city, district, pr
 });
 
 /* ------------------------------------------------------------ categories */
-const cat = {};
-const catSpecs = [
-  ['plastics', 'Plastics', 'material', 'kg', 1], ['paper', 'Paper & Cardboard', 'material', 'kg', 2],
-  ['metals', 'Metals', 'material', 'kg', 3], ['glass', 'Glass', 'material', 'kg', 4],
-  ['textiles', 'Textiles & Clothing', 'material', 'kg', 5], ['e-waste', 'Electronic Waste', 'material', 'kg', 6],
-  ['organic', 'Organic Materials', 'material', 'kg', 7],
-  ['furniture', 'Furniture', 'product', 'piece', 10], ['decor', 'Decor & Art', 'product', 'piece', 11],
-  ['household', 'Household Products', 'product', 'piece', 12], ['packaging', 'Packaging', 'product', 'piece', 13],
-  ['construction', 'Construction Products', 'product', 'piece', 14],
-  ['second-hand', 'Second-hand Fashion', 'fashion', 'piece', 20], ['recycled-fashion', 'Recycled Fashion', 'fashion', 'piece', 21],
-  ['upcycled', 'Upcycled Fashion', 'fashion', 'piece', 22], ['fashion-materials', 'Sustainable Materials', 'fashion', 'kg', 23],
-  ['fashion-production', 'Fashion Production', 'fashion', 'piece', 24], ['accessories', 'Accessories', 'fashion', 'piece', 25],
-];
-catSpecs.forEach(([slug, name, division, unit, sort]) => {
-  cat[slug] = insert('categories', { slug, name, division, unit, sort, active: 1 });
-});
+const { categories: cat, pathways: pathwayIds } = ensureReferenceData();
 
 /* -------------------------------------------------------------- listings */
 const listings = {};
@@ -609,20 +595,14 @@ insert('business_verifications', {
 run("UPDATE businesses SET verification_status = 'pending' WHERE id = ?", biz.terrafirm);
 
 /* --------------------------------------------------------------- settings */
-[
-  ['demo_mode', true],
-  ['announcement', {
-    en: 'SUKURA is in pilot in Rwanda. Records marked "Sample" are demonstration data and can be removed by an administrator.',
-    rw: 'SUKURA iri mu igerageza mu Rwanda. Inyandiko zanditse "Icyitegererezo" ni amakuru y\'igerageza.',
-    fr: 'SUKURA est en phase pilote au Rwanda. Les enregistrements marqués « Exemple » sont des données de démonstration.',
-    sw: 'SUKURA iko katika awamu ya majaribio nchini Rwanda. Rekodi zilizo na alama "Sampuli" ni data ya maonyesho.',
-    ar: 'سوكورا في مرحلة تجريبية في رواندا. السجلات المميزة بـ"عينة" هي بيانات عرض.',
-  }],
-  ['support_email', 'support@sukura.rw'],
-  ['verification_requires_document', true],
-].forEach(([key, value]) => {
-  run('INSERT INTO system_settings (key, value, updated_at) VALUES (?, ?, ?)', key, JSON.stringify(value), now());
-});
+run('UPDATE system_settings SET value = ?, updated_at = ? WHERE key = ?', JSON.stringify(true), now(), 'demo_mode');
+run('UPDATE system_settings SET value = ?, updated_at = ? WHERE key = ?', JSON.stringify({
+  en: 'SUKURA is in pilot in Rwanda. Records marked "Sample" are demonstration data and can be removed by an administrator.',
+  rw: 'SUKURA iri mu igerageza mu Rwanda. Inyandiko zanditse "Icyitegererezo" ni amakuru y\'igerageza.',
+  fr: 'SUKURA est en phase pilote au Rwanda. Les enregistrements marqués « Exemple » sont des données de démonstration.',
+  sw: 'SUKURA iko katika awamu ya majaribio nchini Rwanda. Rekodi zilizo na alama "Sampuli" ni data ya maonyesho.',
+  ar: 'سوكورا في مرحلة تجريبية في رواندا. السجلات المميزة بـ"عينة" هي بيانات عرض.',
+}), now(), 'announcement');
 
 /* ------------------------------------------------------------------ audit */
 [
@@ -636,44 +616,6 @@ run("UPDATE businesses SET verification_status = 'pending' WHERE id = ?", biz.te
 
 
 /* ------------------------------------------------------- transform academy */
-const pathwayIds = {};
-PATHWAYS.forEach((p) => {
-  const id = insert('transform_pathways', {
-    slug: p.slug,
-    title: p.title,
-    material_slug: p.materialSlug,
-    material_name: p.materialName,
-    product: p.product,
-    summary: p.summary,
-    difficulty: p.difficulty,
-    safety: p.safety,
-    minutes: p.minutes,
-    skills: p.skills,
-    tools: p.tools,
-    materials: p.materials,
-    steps: p.steps,
-    quality_checks: p.qualityChecks,
-    mistakes: p.mistakes,
-    buyers: p.buyers,
-    safety_notes: p.safetyNotes,
-    status: 'published',
-    reviewed_by: p.safety === 'professional-only' ? 'SUKURA editorial' : null,
-    reviewed_at: p.safety === 'professional-only' ? daysAgo(20) : null,
-    created_at: daysAgo(30),
-  });
-  pathwayIds[p.slug] = id;
-  pathwaySources(p).forEach((src) => {
-    insert('transform_sources', {
-      pathway_id: id,
-      label: src.label,
-      url: src.url || null,
-      publisher: src.publisher,
-      kind: src.kind,
-      claim: src.claim,
-    });
-  });
-});
-
 const planOrganiser = insert('transform_plans', {
   public_id: 'plan_organiser_demo',
   user_id: users.collector,

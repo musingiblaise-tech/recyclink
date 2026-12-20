@@ -6,6 +6,15 @@ import { uid, str, num, int, audit, notify, paginate, slugify } from '../lib/uti
 
 const router = Router();
 
+// Dashboard links are built from the public id (biz_…), the API speaks in numeric
+// ids. Accept either so a pasted link never resolves to NaN.
+function resolveBusinessId(value) {
+  const raw = String(value ?? '').trim();
+  if (/^\d+$/.test(raw)) return Number(raw);
+  const row = get('SELECT id FROM businesses WHERE public_id = ? OR slug = ?', raw, raw);
+  return row ? row.id : 0;
+}
+
 function membership(user, businessId) {
   if (!user) return null;
   return get('SELECT * FROM business_members WHERE business_id = ? AND user_id = ?', businessId, user.id);
@@ -53,7 +62,7 @@ router.get('/businesses/:slug', (req, res) => {
   const row = get(
     `SELECT b.*, (SELECT COUNT(*) FROM listings l WHERE l.business_id = b.id AND l.status='active') AS listing_count,
             (SELECT COUNT(*) FROM follows f WHERE f.business_id = b.id) AS follower_count
-     FROM businesses b WHERE b.slug = ?`, req.params.slug
+     FROM businesses b WHERE b.slug = ? OR b.public_id = ?`, req.params.slug, req.params.slug
   );
   if (!row) return res.status(404).json({ error: 'Business not found.' });
   const listings = all(`${LISTING_SELECT} WHERE l.business_id = ? AND l.status='active' ORDER BY l.created_at DESC`, row.id).map(mapListing);
@@ -99,7 +108,7 @@ router.post('/businesses', requireAuth, (req, res) => {
 });
 
 router.patch('/businesses/:id', requireAuth, (req, res) => {
-  const id = int(req.params.id);
+  const id = resolveBusinessId(req.params.id);
   const user = requireMember(req, res, id);
   if (!user) return;
   const business = get('SELECT * FROM businesses WHERE id = ?', id);
@@ -126,7 +135,7 @@ router.patch('/businesses/:id', requireAuth, (req, res) => {
 });
 
 router.post('/businesses/:id/verification', requireAuth, (req, res) => {
-  const id = int(req.params.id);
+  const id = resolveBusinessId(req.params.id);
   const user = requireMember(req, res, id);
   if (!user) return;
   const docName = str(req.body.documentName, 140);
@@ -144,8 +153,57 @@ router.post('/businesses/:id/verification', requireAuth, (req, res) => {
   res.status(201).json({ ok: true, message: 'Submitted. An administrator will review the documents.' });
 });
 
+router.get('/businesses/:id/orders', requireAuth, (req, res) => {
+  const id = resolveBusinessId(req.params.id);
+  const user = requireMember(req, res, id);
+  if (!user) return;
+  const members = all('SELECT user_id FROM business_members WHERE business_id = ?', id).map((m) => m.user_id);
+  const placeholders = members.map(() => '?').join(',') || 'NULL';
+  const rows = all(
+    `SELECT t.*, l.title AS listing_title, l.unit AS listing_unit,
+            bu.name AS buyer_name, bu.public_id AS buyer_public_id,
+            se.name AS seller_name, se.public_id AS seller_public_id,
+            CASE WHEN t.seller_id IN (${placeholders}) THEN 'sale' ELSE 'purchase' END AS side
+     FROM transactions t JOIN listings l ON l.id = t.listing_id
+     JOIN users bu ON bu.id = t.buyer_id JOIN users se ON se.id = t.seller_id
+     WHERE t.seller_id IN (${placeholders}) OR t.buyer_id IN (${placeholders})
+     ORDER BY t.updated_at DESC LIMIT 100`,
+    ...members, ...members, ...members
+  );
+  res.json({
+    orders: rows.map((r) => ({
+      publicId: r.public_id, listing: r.listing_title, side: r.side, status: r.status,
+      quantity: r.quantity, unit: r.unit, value: r.agreed_price * r.quantity, currency: r.currency,
+      buyer: r.buyer_name, seller: r.seller_name, updatedAt: r.updated_at,
+    })),
+  });
+});
+
+router.get('/businesses/:id/customers', requireAuth, (req, res) => {
+  const id = resolveBusinessId(req.params.id);
+  const user = requireMember(req, res, id);
+  if (!user) return;
+  const rows = all(
+    `SELECT u.public_id, u.name, u.email, COUNT(t.id) AS orders,
+            SUM(t.agreed_price * t.quantity) AS value, MAX(t.updated_at) AS last_order,
+            SUM(CASE WHEN t.status = 'completed' THEN 1 ELSE 0 END) AS completed
+     FROM transactions t
+     JOIN users u ON u.id = t.buyer_id
+     JOIN listings l ON l.id = t.listing_id
+     WHERE l.business_id = ? AND t.buyer_id NOT IN (SELECT user_id FROM business_members WHERE business_id = ?)
+     GROUP BY u.id ORDER BY value DESC`,
+    id, id
+  );
+  res.json({
+    customers: rows.map((r) => ({
+      publicId: r.public_id, name: r.name, email: r.email, orders: r.orders,
+      completed: r.completed, value: r.value, lastOrder: r.last_order,
+    })),
+  });
+});
+
 router.get('/businesses/:id/dashboard', requireAuth, (req, res) => {
-  const id = int(req.params.id);
+  const id = resolveBusinessId(req.params.id);
   const user = requireMember(req, res, id);
   if (!user) return;
   const business = get('SELECT * FROM businesses WHERE id = ?', id);
@@ -199,7 +257,7 @@ router.get('/businesses/:id/dashboard', requireAuth, (req, res) => {
 });
 
 router.get('/businesses/:id/inventory', requireAuth, (req, res) => {
-  const id = int(req.params.id);
+  const id = resolveBusinessId(req.params.id);
   if (!requireMember(req, res, id)) return;
   res.json({
     inventory: all(
@@ -219,7 +277,7 @@ router.get('/businesses/:id/inventory', requireAuth, (req, res) => {
 });
 
 router.post('/businesses/:id/inventory', requireAuth, (req, res) => {
-  const id = int(req.params.id);
+  const id = resolveBusinessId(req.params.id);
   const user = requireMember(req, res, id);
   if (!user) return;
   const name = str(req.body.name, 140);
@@ -240,7 +298,7 @@ router.post('/businesses/:id/inventory', requireAuth, (req, res) => {
 });
 
 router.post('/businesses/:id/inventory/:itemId/movements', requireAuth, (req, res) => {
-  const id = int(req.params.id);
+  const id = resolveBusinessId(req.params.id);
   const user = requireMember(req, res, id);
   if (!user) return;
   const item = get('SELECT * FROM inventory WHERE id = ? AND business_id = ?', int(req.params.itemId), id);
@@ -259,7 +317,7 @@ router.post('/businesses/:id/inventory/:itemId/movements', requireAuth, (req, re
 });
 
 router.patch('/businesses/:id/inventory/:itemId', requireAuth, (req, res) => {
-  const id = int(req.params.id);
+  const id = resolveBusinessId(req.params.id);
   if (!requireMember(req, res, id)) return;
   const item = get('SELECT * FROM inventory WHERE id = ? AND business_id = ?', int(req.params.itemId), id);
   if (!item) return res.status(404).json({ error: 'Inventory item not found.' });
@@ -279,14 +337,14 @@ router.patch('/businesses/:id/inventory/:itemId', requireAuth, (req, res) => {
 });
 
 router.delete('/businesses/:id/inventory/:itemId', requireAuth, (req, res) => {
-  const id = int(req.params.id);
+  const id = resolveBusinessId(req.params.id);
   if (!requireMember(req, res, id)) return;
   run('DELETE FROM inventory WHERE id = ? AND business_id = ?', int(req.params.itemId), id);
   res.json({ ok: true });
 });
 
 router.post('/businesses/:id/sales', requireAuth, (req, res) => {
-  const id = int(req.params.id);
+  const id = resolveBusinessId(req.params.id);
   const user = requireMember(req, res, id);
   if (!user) return;
   if (!str(req.body.item, 140) || !str(req.body.buyerName, 120)) {
@@ -305,13 +363,13 @@ router.post('/businesses/:id/sales', requireAuth, (req, res) => {
 });
 
 router.get('/businesses/:id/sales', requireAuth, (req, res) => {
-  const id = int(req.params.id);
+  const id = resolveBusinessId(req.params.id);
   if (!requireMember(req, res, id)) return;
   res.json({ sales: all('SELECT * FROM sales WHERE business_id = ? ORDER BY sold_at DESC', id) });
 });
 
 router.post('/businesses/:id/purchases', requireAuth, (req, res) => {
-  const id = int(req.params.id);
+  const id = resolveBusinessId(req.params.id);
   const user = requireMember(req, res, id);
   if (!user) return;
   if (!str(req.body.item, 140) || !str(req.body.supplierName, 120)) {
@@ -329,13 +387,13 @@ router.post('/businesses/:id/purchases', requireAuth, (req, res) => {
 });
 
 router.get('/businesses/:id/purchases', requireAuth, (req, res) => {
-  const id = int(req.params.id);
+  const id = resolveBusinessId(req.params.id);
   if (!requireMember(req, res, id)) return;
   res.json({ purchases: all('SELECT * FROM purchases WHERE business_id = ? ORDER BY purchased_at DESC', id) });
 });
 
 router.post('/businesses/:id/expenses', requireAuth, (req, res) => {
-  const id = int(req.params.id);
+  const id = resolveBusinessId(req.params.id);
   const user = requireMember(req, res, id);
   if (!user) return;
   const amount = num(req.body.amount);
@@ -350,13 +408,13 @@ router.post('/businesses/:id/expenses', requireAuth, (req, res) => {
 });
 
 router.get('/businesses/:id/expenses', requireAuth, (req, res) => {
-  const id = int(req.params.id);
+  const id = resolveBusinessId(req.params.id);
   if (!requireMember(req, res, id)) return;
   res.json({ expenses: all('SELECT * FROM expenses WHERE business_id = ? ORDER BY incurred_on DESC', id) });
 });
 
 router.post('/businesses/:id/suppliers', requireAuth, (req, res) => {
-  const id = int(req.params.id);
+  const id = resolveBusinessId(req.params.id);
   if (!requireMember(req, res, id)) return;
   if (!str(req.body.name, 120)) return res.status(400).json({ error: 'Enter the supplier name.' });
   const sid = Number(run(
@@ -368,13 +426,13 @@ router.post('/businesses/:id/suppliers', requireAuth, (req, res) => {
 });
 
 router.get('/businesses/:id/suppliers', requireAuth, (req, res) => {
-  const id = int(req.params.id);
+  const id = resolveBusinessId(req.params.id);
   if (!requireMember(req, res, id)) return;
   res.json({ suppliers: all('SELECT * FROM suppliers WHERE business_id = ? ORDER BY name', id) });
 });
 
 router.get('/businesses/:id/analytics', requireAuth, (req, res) => {
-  const id = int(req.params.id);
+  const id = resolveBusinessId(req.params.id);
   if (!requireMember(req, res, id)) return;
   const sales = all('SELECT * FROM sales WHERE business_id = ? ORDER BY sold_at', id);
   const purchases = all('SELECT * FROM purchases WHERE business_id = ? ORDER BY purchased_at', id);
@@ -408,7 +466,7 @@ router.get('/businesses/:id/analytics', requireAuth, (req, res) => {
 });
 
 router.post('/businesses/:id/follow', requireAuth, (req, res) => {
-  const id = int(req.params.id);
+  const id = resolveBusinessId(req.params.id);
   const user = currentUser(req);
   if (user.id === get('SELECT owner_id FROM businesses WHERE id = ?', id)?.owner_id) {
     return res.status(400).json({ error: 'You cannot follow your own business.' });
@@ -423,7 +481,7 @@ router.post('/businesses/:id/follow', requireAuth, (req, res) => {
 });
 
 router.get('/businesses/:id/reviews', (req, res) => {
-  const id = int(req.params.id);
+  const id = resolveBusinessId(req.params.id);
   const rows = all(
     `SELECT r.*, u.name AS author_name FROM reviews r JOIN users u ON u.id = r.author_id
      WHERE r.target_type = 'business' AND r.target_id = ? ORDER BY r.created_at DESC`, id

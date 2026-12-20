@@ -7,6 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { uploadsDir } from './lib/upload.js';
 import { sweepSessions } from './lib/auth.js';
+import { ensureReferenceData } from './lib/reference-data.js';
 
 import authRoutes from './routes/auth.js';
 import catalogRoutes from './routes/catalog.js';
@@ -94,6 +95,10 @@ app.use((err, _req, res, _next) => {
 
 sweepSessions();
 setInterval(sweepSessions, 6 * 3600 * 1000);
+
+// Categories, settings and the transformation catalogue are platform data, not
+// sample data, so every boot makes sure they exist.
+ensureReferenceData();
 
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`SUKURA API listening on :${PORT}`);

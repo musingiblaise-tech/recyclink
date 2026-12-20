@@ -195,7 +195,12 @@ export default function Impact() {
                           <td className="text-end num">{weight(r.landfillKg)}</td>
                           <td className="text-end num">{r.co2eKg == null ? '—' : num(r.co2eKg)}</td>
                           <td><Chip tone={r.verified ? 'brand' : 'amber'}>{r.verified ? 'Verified' : 'Unverified'}</Chip></td>
-                          <td className="text-end">{r.transaction && <Link to={`/transactions/${r.transaction}`} className="text-[10.5px] font-semibold text-brand-700">Open <ArrowRight size={10} className="inline flip-x" /></Link>}</td>
+                          <td className="whitespace-nowrap text-end">
+                            {r.verified && r.transaction && (
+                              <Link to={`/impact/certificate/${r.transaction}`} className="me-3 text-[10.5px] font-semibold text-brand-700">Certificate</Link>
+                            )}
+                            {r.transaction && <Link to={`/transactions/${r.transaction}`} className="text-[10.5px] font-semibold text-brand-700">Open <ArrowRight size={10} className="inline flip-x" /></Link>}
+                          </td>
                         </tr>
                       ))}
                     </tbody>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowRight, Check, Truck } from 'lucide-react';
+import { ArrowRight, Check, Star, Truck } from 'lucide-react';
 import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { useToast } from '../../lib/toast';
@@ -17,7 +17,12 @@ type Tx = {
   events: Event[]; nextStatuses: string[];
 };
 type Impact = { quantity: number; unit: string; co2e_kg: number; landfill_kg: number; verified: number; method: string };
-type Detail = { transaction: Tx; collectionRequests: any[]; impact: Impact[] };
+type Detail = {
+  transaction: Tx; collectionRequests: any[]; impact: Impact[];
+  counterparty: { name: string; publicId: string; businessId: number | null; businessName: string | null; businessSlug: string | null } | null;
+  review: { rating: number; body: string; createdAt: string } | null;
+  canReview: boolean;
+};
 
 const LABELS: Record<string, string> = {
   agreement: 'Agreement reached', confirmed: 'Confirmed', collection_requested: 'Collection requested',
@@ -39,12 +44,27 @@ export default function TransactionDetail() {
   const [advance, setAdvance] = useState<string | null>(null);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
+  const [rating, setRating] = useState(0);
+  const [reviewBody, setReviewBody] = useState('');
+  const [reviewBusy, setReviewBusy] = useState(false);
 
   const load = () => {
     setError(null);
     api<Detail>(`/transactions/${publicId}`).then(setData).catch((err) => setError(err.message));
   };
   useEffect(load, [publicId]);
+
+  const submitReview = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!data) return;
+    if (!rating) { push('Choose a rating first.', 'error'); return; }
+    setReviewBusy(true);
+    try {
+      await api(`/transactions/${data.transaction.publicId}/review`, { method: 'POST', body: { rating, body: reviewBody } });
+      push('Review posted. Thank you for keeping the record honest.', 'success');
+      load();
+    } catch (err: any) { push(err.message, 'error'); } finally { setReviewBusy(false); }
+  };
 
   const update = async (status: string) => {
     if (!data) return;
@@ -116,6 +136,56 @@ export default function TransactionDetail() {
             </div>
           </section>
 
+
+          {(data.canReview || data.review) && data.counterparty && (
+            <section className="rounded-[7px] border border-line bg-white p-5">
+              <h2 className="font-display text-[14px] font-bold">Review the trade</h2>
+              {data.review ? (
+                <div className="mt-2">
+                  <div className="flex items-center gap-1.5">
+                    {[1, 2, 3, 4, 5].map((n) => (
+                      <Star key={n} size={14} className={n <= data.review!.rating ? 'fill-amber-500 text-amber-500' : 'text-line-2'} />
+                    ))}
+                    <span className="ms-1 text-[11.5px] text-muted">{dateTime(data.review.createdAt)}</span>
+                  </div>
+                  {data.review.body && <p className="mt-2 text-[12px] leading-relaxed text-ink-2">{data.review.body}</p>}
+                </div>
+              ) : (
+                <form onSubmit={submitReview} className="mt-2">
+                  <p className="text-[11.5px] leading-relaxed text-muted">
+                    How did it go with {data.counterparty.businessName || data.counterparty.name}? The rating appears on their public profile.
+                  </p>
+                  <div className="mt-2.5 flex items-center gap-1" role="radiogroup" aria-label="Rating">
+                    {[1, 2, 3, 4, 5].map((n) => (
+                      <button
+                        key={n}
+                        type="button"
+                        role="radio"
+                        aria-checked={rating === n}
+                        aria-label={`${n} of 5`}
+                        onClick={() => setRating(n)}
+                        className="rounded p-0.5"
+                      >
+                        <Star size={20} className={n <= rating ? 'fill-amber-500 text-amber-500' : 'text-line-2 hover:text-amber-500'} />
+                      </button>
+                    ))}
+                    <span className="ms-1.5 text-[11px] text-muted">{rating ? `${rating} / 5` : 'Not rated'}</span>
+                  </div>
+                  <textarea
+                    value={reviewBody}
+                    onChange={(e) => setReviewBody(e.target.value)}
+                    rows={3}
+                    maxLength={1500}
+                    placeholder="What was accurate, what was late, what would you tell the next buyer?"
+                    className="textarea mt-2.5"
+                  />
+                  <button type="submit" disabled={reviewBusy || !rating} className="btn btn-primary btn-sm mt-2.5">
+                    {reviewBusy ? <Spinner size={12} /> : null} Post review
+                  </button>
+                </form>
+              )}
+            </section>
+          )}
           <section className="rounded-[7px] border border-line bg-white p-5">
             <h2 className="font-display text-[14px] font-bold">Record</h2>
             <ol className="mt-3 space-y-0">

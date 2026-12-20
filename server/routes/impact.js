@@ -129,7 +129,7 @@ router.get('/certificate/:publicId', requireAuth, (req, res) => {
       co2eKg: record.co2e_kg,
       period: record.period,
       method: record.method,
-      issuedAt: record.created_at,
+      issuedAt: record.verified_at || record.created_at,
       verification: 'Verified by SUKURA administration',
       note: 'Estimate based on recorded weight and a category factor. Not an audited carbon credit.',
     },

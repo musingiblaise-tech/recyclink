@@ -269,13 +269,13 @@ export default function ReelDetail() {
             {reel.hashtags.length > 0 && <p className="mt-1.5 text-[11px] text-lime/75">{reel.hashtags.join(' ')}</p>}
 
             <div className="mt-3 flex items-center gap-1.5">
-              <button type="button" onClick={toggleLike} className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[11px] ${reel.liked ? 'border-[#ff4d6d]/40 bg-[#ff4d6d]/10 text-[#ff8fa3]' : 'border-white/15 text-white/65 hover:bg-white/10'}`}>
+              <button type="button" onClick={toggleLike} aria-label={reel.liked ? 'Unlike this reel' : 'Like this reel'} aria-pressed={reel.liked} className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[11px] ${reel.liked ? 'border-[#ff4d6d]/40 bg-[#ff4d6d]/10 text-[#ff8fa3]' : 'border-white/15 text-white/65 hover:bg-white/10'}`}>
                 <Heart size={13} className={reel.liked ? 'fill-[#ff4d6d] text-[#ff4d6d]' : ''} /> {num(reel.likes)}
               </button>
-              <button type="button" onClick={toggleSave} className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[11px] ${reel.saved ? 'border-white/40 bg-white/15 text-white' : 'border-white/15 text-white/65 hover:bg-white/10'}`}>
+              <button type="button" onClick={toggleSave} aria-label={reel.saved ? 'Remove from saved' : 'Save this reel'} aria-pressed={reel.saved} className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[11px] ${reel.saved ? 'border-white/40 bg-white/15 text-white' : 'border-white/15 text-white/65 hover:bg-white/10'}`}>
                 <Bookmark size={13} className={reel.saved ? 'fill-white' : ''} /> {reel.saved ? 'Saved' : 'Save'}
               </button>
-              <button type="button" onClick={share} className="flex items-center gap-1.5 rounded-full border border-white/15 px-2.5 py-1.5 text-[11px] text-white/65 hover:bg-white/10">
+              <button type="button" onClick={share} aria-label="Share this reel" className="flex items-center gap-1.5 rounded-full border border-white/15 px-2.5 py-1.5 text-[11px] text-white/65 hover:bg-white/10">
                 <Share2 size={13} /> Share
               </button>
             </div>

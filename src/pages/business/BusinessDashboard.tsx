@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
-  AlertTriangle, ArrowRight, BarChart3, Boxes, ClipboardCheck, ExternalLink, Plus, Receipt,
-  Settings2, ShieldCheck, ShoppingCart, Truck, Wallet,
+  AlertTriangle, ArrowRight, BarChart3, Boxes, ClipboardCheck, ExternalLink, Package, Plus, Receipt,
+  Settings2, ShieldCheck, ShoppingCart, Truck, Users, Wallet,
 } from 'lucide-react';
 import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
@@ -23,14 +23,16 @@ type Dashboard = {
 
 const TABS = [
   ['overview', 'Overview', BarChart3], ['listings', 'Listings', Boxes], ['inventory', 'Inventory', Boxes],
-  ['sales', 'Sales', ShoppingCart], ['purchases', 'Purchases', ClipboardCheck], ['expenses', 'Expenses', Receipt],
+  ['orders', 'Orders', Package], ['sales', 'Sales', ShoppingCart], ['purchases', 'Purchases', ClipboardCheck],
+  ['expenses', 'Expenses', Receipt], ['customers', 'Customers', Users],
   ['suppliers', 'Suppliers', Truck], ['analytics', 'Analytics', BarChart3],
   ['verification', 'Verification', ShieldCheck], ['profile', 'Profile', Settings2],
 ] as const;
 
 export default function BusinessDashboard() {
   const { id, tab = 'overview' } = useParams();
-  const businessId = Number(id);
+  const numericId = Number(id);
+  const businessId = Number.isFinite(numericId) ? numericId : 0;
   const { user } = useAuth();
   const { push } = useToast();
   const navigate = useNavigate();
@@ -38,7 +40,16 @@ export default function BusinessDashboard() {
   const [error, setError] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
 
+  // /business/<slug> is a link people paste; swap it for the numeric dashboard URL.
+  useEffect(() => {
+    if (businessId || !id) return;
+    api<{ business: { id: number } }>(`/businesses/${id}`)
+      .then(({ business }) => navigate(`/business/${business.id}/${tab}`, { replace: true }))
+      .catch(() => setError('This business could not be found.'));
+  }, [businessId, id, tab, navigate]);
+
   const load = () => {
+    if (!businessId) return;
     setError(null);
     api<Dashboard>(`/businesses/${businessId}/dashboard`)
       .then(setData)
@@ -59,16 +70,16 @@ export default function BusinessDashboard() {
         <div className="container-page py-5">
           <div className="flex flex-wrap items-center gap-3">
             <Avatar name={b.name} color={b.logoColor} size={46} square />
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="font-display text-[21px] font-extrabold tracking-[-0.02em]">{b.name}</h1>
+            <div className="min-w-0 flex-1 basis-[200px]">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <h1 className="font-display text-[19px] font-extrabold leading-tight tracking-[-0.02em] sm:text-[21px]">{b.name}</h1>
                 {b.verified ? <Verified verified /> : <Chip tone={b.verificationStatus === 'pending' ? 'amber' : 'default'}>{b.verificationStatus === 'pending' ? 'Verification in review' : 'Not verified'}</Chip>}
               </div>
-              <p className="text-[11.5px] text-muted">{b.industry} · {b.district}, {b.province}</p>
+              <p className="mt-0.5 text-[11.5px] text-muted">{b.industry} · {b.district}, {b.province}</p>
             </div>
-            <div className="flex gap-2">
-              <Link to={`/businesses/${b.slug}`} className="btn btn-outline btn-sm"><ExternalLink size={13} /> Public profile</Link>
-              <Link to="/sell" className="btn btn-primary btn-sm"><Plus size={14} /> New listing</Link>
+            <div className="flex w-full gap-2 sm:w-auto">
+              <Link to={`/businesses/${b.slug}`} className="btn btn-outline btn-sm flex-1 justify-center sm:flex-none"><ExternalLink size={13} /> Public profile</Link>
+              <Link to="/sell" className="btn btn-primary btn-sm flex-1 justify-center sm:flex-none"><Plus size={14} /> New listing</Link>
             </div>
           </div>
         </div>
@@ -101,9 +112,11 @@ export default function BusinessDashboard() {
           {activeTab === 'overview' && <Overview data={data} />}
           {activeTab === 'listings' && <ListingsTab business={b} />}
           {activeTab === 'inventory' && <InventoryTab businessId={businessId} onChange={() => setRefreshKey((k) => k + 1)} />}
+          {activeTab === 'orders' && <OrdersTab businessId={businessId} />}
           {activeTab === 'sales' && <SalesTab businessId={businessId} onChange={() => setRefreshKey((k) => k + 1)} />}
           {activeTab === 'purchases' && <PurchasesTab businessId={businessId} onChange={() => setRefreshKey((k) => k + 1)} />}
           {activeTab === 'expenses' && <ExpensesTab businessId={businessId} onChange={() => setRefreshKey((k) => k + 1)} />}
+          {activeTab === 'customers' && <CustomersTab businessId={businessId} />}
           {activeTab === 'suppliers' && <SuppliersTab businessId={businessId} />}
           {activeTab === 'analytics' && <AnalyticsTab businessId={businessId} />}
           {activeTab === 'verification' && <VerificationTab business={b} onDone={() => setRefreshKey((k) => k + 1)} />}
@@ -526,6 +539,96 @@ function ExpensesTab({ businessId, onChange }: { businessId: number; onChange: (
           onSubmit={async (values) => { await api(`/businesses/${businessId}/expenses`, { method: 'POST', body: values }); push('Expense recorded.', 'success'); setOpen(false); load(); onChange(); }}
         />
       </Modal>
+    </section>
+  );
+}
+
+const ORDER_STATUS: Record<string, { label: string; tone: 'brand' | 'amber' | 'rose' | 'default' }> = {
+  agreement: { label: 'Agreement', tone: 'amber' },
+  confirmed: { label: 'Confirmed', tone: 'amber' },
+  collection_requested: { label: 'Collection requested', tone: 'amber' },
+  collection_scheduled: { label: 'Collection scheduled', tone: 'amber' },
+  collected: { label: 'Collected', tone: 'amber' },
+  in_transit: { label: 'In transit', tone: 'amber' },
+  delivered: { label: 'Delivered', tone: 'amber' },
+  completed: { label: 'Completed', tone: 'brand' },
+  cancelled: { label: 'Cancelled', tone: 'default' },
+  disputed: { label: 'Disputed', tone: 'rose' },
+};
+
+function OrdersTab({ businessId }: { businessId: number }) {
+  const [rows, setRows] = useState<any[] | null>(null);
+  useEffect(() => {
+    api<{ orders: any[] }>(`/businesses/${businessId}/orders`).then((res) => setRows(res.orders)).catch(() => setRows([]));
+  }, [businessId]);
+
+  const open = (rows || []).filter((r) => !['completed', 'cancelled'].includes(r.status));
+
+  return (
+    <section className="overflow-hidden rounded-[7px] border border-line bg-white">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
+        <div>
+          <h2 className="font-display text-[13.5px] font-bold">Orders</h2>
+          <p className="text-[10.5px] text-muted">{rows?.length || 0} transactions · {open.length} still open</p>
+        </div>
+        <Link to="/transactions" className="btn btn-outline btn-sm">All transactions <ArrowRight size={12} className="flip-x" /></Link>
+      </div>
+      {!rows ? <LoadingBlock /> : rows.length === 0 ? (
+        <EmptyState title="No orders yet" body="Orders appear here when a buyer agrees a transaction on one of your listings, or when your business buys material." />
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="table">
+            <thead><tr><th className="hidden sm:table-cell">Updated</th><th>Listing</th><th className="hidden sm:table-cell">Side</th><th className="hidden sm:table-cell">Counterparty</th><th className="hidden text-end sm:table-cell">Quantity</th><th className="text-end">Value</th><th>Status</th><th></th></tr></thead>
+            <tbody>{rows.map((o) => (
+              <tr key={o.publicId}>
+                <td className="hidden whitespace-nowrap text-[11px] text-muted sm:table-cell">{date(o.updatedAt)}</td>
+                <td className="max-w-[120px] truncate text-[11.5px] sm:max-w-[220px]">{o.listing}</td>
+                <td className="hidden sm:table-cell"><Chip tone={o.side === 'sale' ? 'brand' : 'default'}>{o.side === 'sale' ? 'Selling' : 'Buying'}</Chip></td>
+                <td className="hidden text-[11.5px] sm:table-cell">{o.side === 'sale' ? o.buyer : o.seller}</td>
+                <td className="hidden text-end num sm:table-cell">{num(o.quantity)} {unitLabel(o.unit, o.quantity)}</td>
+                <td className="whitespace-nowrap text-end num font-medium">{money(o.value, o.currency)}</td>
+                <td><Chip tone={ORDER_STATUS[o.status]?.tone || 'default'}>{ORDER_STATUS[o.status]?.label || o.status}</Chip></td>
+                <td className="text-end"><Link to={`/transactions/${o.publicId}`} className="text-[10.5px] font-semibold text-brand-700">Open</Link></td>
+              </tr>
+            ))}</tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function CustomersTab({ businessId }: { businessId: number }) {
+  const [rows, setRows] = useState<any[] | null>(null);
+  useEffect(() => {
+    api<{ customers: any[] }>(`/businesses/${businessId}/customers`).then((res) => setRows(res.customers)).catch(() => setRows([]));
+  }, [businessId]);
+
+  return (
+    <section className="overflow-hidden rounded-[7px] border border-line bg-white">
+      <div className="border-b border-line px-4 py-3">
+        <h2 className="font-display text-[13.5px] font-bold">Customers</h2>
+        <p className="text-[10.5px] text-muted">Buyers who have ordered from this business, newest value first.</p>
+      </div>
+      {!rows ? <LoadingBlock /> : rows.length === 0 ? (
+        <EmptyState title="No customers yet" body="A buyer appears here once they open a transaction on one of your listings." />
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="table">
+            <thead><tr><th>Customer</th><th className="hidden sm:table-cell">Contact</th><th className="text-end">Orders</th><th className="hidden text-end sm:table-cell">Completed</th><th className="text-end">Value</th><th className="hidden sm:table-cell">Last order</th></tr></thead>
+            <tbody>{rows.map((c) => (
+              <tr key={c.publicId}>
+                <td className="text-[11.5px] font-medium">{c.name}</td>
+                <td className="hidden text-[11px] text-muted sm:table-cell">{c.email}</td>
+                <td className="text-end num">{c.orders}</td>
+                <td className="hidden text-end num sm:table-cell">{c.completed}</td>
+                <td className="whitespace-nowrap text-end num font-medium">{money(c.value)}</td>
+                <td className="hidden whitespace-nowrap text-[11px] text-muted sm:table-cell">{date(c.lastOrder)}</td>
+              </tr>
+            ))}</tbody>
+          </table>
+        </div>
+      )}
     </section>
   );
 }

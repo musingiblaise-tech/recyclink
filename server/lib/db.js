@@ -471,6 +471,7 @@ CREATE TABLE IF NOT EXISTS impact_records (
   landfill_kg REAL,
   method TEXT,
   verified INTEGER NOT NULL DEFAULT 0,
+  verified_at TEXT,
   period TEXT,
   created_at TEXT NOT NULL
 );
@@ -512,6 +513,7 @@ CREATE TABLE IF NOT EXISTS reviews (
   author_id INTEGER NOT NULL REFERENCES users(id),
   target_type TEXT NOT NULL,
   target_id INTEGER NOT NULL,
+  transaction_id INTEGER REFERENCES transactions(id),
   rating INTEGER NOT NULL,
   body TEXT,
   created_at TEXT NOT NULL
@@ -649,6 +651,19 @@ CREATE INDEX IF NOT EXISTS idx_transform_plans_user ON transform_plans(user_id, 
 CREATE INDEX IF NOT EXISTS idx_transform_scans_created ON transform_scans(created_at);
 `);
 
+
+// Columns added after the first release. `CREATE TABLE IF NOT EXISTS` never
+// touches an existing table, so each one is checked and added here.
+function ensureColumn(table, column, definition) {
+  const exists = db.prepare(`PRAGMA table_info(${table})`).all().some((row) => row.name === column);
+  if (!exists) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+}
+
+ensureColumn('reviews', 'transaction_id', 'INTEGER REFERENCES transactions(id)');
+ensureColumn('impact_records', 'verified_at', 'TEXT');
+
+// Created after the column exists, so an older database upgrades cleanly.
+db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_reviews_transaction_author ON reviews(transaction_id, author_id) WHERE transaction_id IS NOT NULL');
 
 export const all = (sql, ...params) => db.prepare(sql).all(...params);
 export const get = (sql, ...params) => db.prepare(sql).get(...params);
