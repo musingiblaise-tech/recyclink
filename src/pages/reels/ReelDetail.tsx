@@ -139,7 +139,7 @@ export default function ReelDetail() {
   }
 
   const author = reel.creator.business;
-  const authorLink = author ? `/businesses/${author.slug}` : `/marketplace?seller=${reel.creator.publicId}`;
+  const authorLink = `/creators/${reel.creator.publicId}`;
 
   const commentsBlock = (
     <>

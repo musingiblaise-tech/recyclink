@@ -27,6 +27,7 @@ import transformRoutes from './routes/transform.js';
 import setupRoutes from './routes/setup.js';
 import i18nRoutes from './routes/i18n.js';
 import adminRoutes from './routes/admin.js';
+import creatorsRoutes from './routes/creators.js';
 import publicRoutes from './routes/public.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -108,6 +109,7 @@ app.use('/api/intelligence', intelligenceRoutes);
 app.use('/api/ai', aiRoutes);
 app.use('/api', transformRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api', creatorsRoutes);
 app.use('/api', publicRoutes);
 
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Endpoint not found.' }));

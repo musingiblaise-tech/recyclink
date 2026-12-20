@@ -726,6 +726,15 @@ CREATE INDEX IF NOT EXISTS idx_transform_plans_user ON transform_plans(user_id, 
 CREATE INDEX IF NOT EXISTS idx_transform_scans_created ON transform_scans(created_at);
 CREATE INDEX IF NOT EXISTS idx_mail_deliveries_created ON mail_deliveries(created_at);
 CREATE INDEX IF NOT EXISTS idx_email_verifications_user ON email_verifications(user_id, used);
+
+CREATE TABLE IF NOT EXISTS user_follows (
+  follower_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  creator_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (follower_id, creator_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_user_follows_creator ON user_follows(creator_id);
 `);
 
 
