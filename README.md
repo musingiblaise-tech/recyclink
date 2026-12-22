@@ -154,8 +154,12 @@ the frontend origin on the API.
 
 ### Docker
 
-The image builds the client and runs one process as a non-root user. Two volumes hold everything that
-must survive a redeploy: the SQLite database and the uploaded files.
+The image builds the client and runs one process. Two volumes hold everything that must survive a
+redeploy: the SQLite database and the uploaded files.
+
+The container runs as root, deliberately. Hosts mount volumes root-owned, so a non-root user cannot
+create the database file inside them, and the first boot then fails with `EACCES` instead of a
+working site. There is one process and no privilege boundary inside the container to cross.
 
 ```bash
 cp .env.example .env      # optional, but this is where mail and the model keys go
